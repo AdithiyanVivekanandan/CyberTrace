@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    # Slow statements are logged, but parameter values, row details and failed statements are not:
+    # they can hold message text or passwords.
+    command:
+      - postgres
+      - -ctimezone=UTC
+      - -cmax_connections=100
+      - -clog_min_duration_statement=500
+      - -clog_parameter_max_length=0
+      - -clog_error_verbosity=terse
+      - -clog_min_error_statement=panic
+    healthcheck:
+      # Over TCP, because the temporary server used during first start listens only on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
