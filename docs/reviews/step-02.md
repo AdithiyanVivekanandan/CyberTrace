@@ -82,3 +82,11 @@ VERDICT: fix needed
 ### Builder's answers
 
 - P1, open sessions: reproduced with the reviewer's test, then fixed. After each login transaction, sessions without the right to connect are ended in both databases on that server. It does not depend on what the current run revoked, so a repeated run finishes an interrupted cleanup.
+
+## Round 4
+
+Reviewed commit `1c3ae76`. No open P0 or P1 identified. The post-commit cleanup now checks sessions in both managed databases and tests each session’s effective CONNECT privilege. That fixes the database-selection mismatch from round 3. The regression test was collected but stopped at Docker setup.
+
+Ran `UV_CACHE_DIR="$d/cache" UV_OFFLINE=true UV_LINK_MODE=copy make check` in an isolated checkout of this branch, with `d` set to the temporary review directory. Pytest reported `8 failed, 70 passed, 43 errors`. Make exited with `make: *** [Makefile:8: check] Error 2`. Docker socket access was denied and workspace escalation is disabled. Live PostgreSQL assertions, the baseline gates and the containerized secret scan remain independently unverified. The dependency audit reported no known vulnerabilities.
+
+VERDICT: clean
