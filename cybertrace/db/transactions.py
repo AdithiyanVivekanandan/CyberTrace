@@ -47,6 +47,9 @@ async def case_transaction(
 async def service_transaction(
     engine: AsyncEngine, case_id: UUID | None = None
 ) -> AsyncIterator[AsyncConnection]:
-    """For a background process. Without a case it can only use functions such as claim_job."""
+    """For a background process, or for the API before it knows the user.
+
+    Without a case it can only use functions such as claim_job.
+    """
     async with _transaction(engine, None, case_id) as connection:
         yield connection

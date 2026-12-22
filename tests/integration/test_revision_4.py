@@ -10,7 +10,7 @@ from cybertrace.db.logins import LOGINS, Database
 from cybertrace.db.migrate import create_database, upgrade
 from tests.conftest import PostgresServer, connect_login, start_postgres
 
-NEW_TABLES = ["approved_sources", "idempotency_keys", "sessions"]
+NEW_TABLES = ["approved_sources", "idempotency_keys", "login_attempts", "sessions"]
 WORKER = next(login for login in LOGINS if login.name == "case_worker")
 CLAIM = "SELECT job_id, lease_token FROM work.claim_job(ARRAY['correlation'])"
 
@@ -138,6 +138,7 @@ def test_new_tables_give_each_role_only_what_it_needs(migrated_server: PostgresS
         ("approved_sources", "ct_definer", "SELECT,UPDATE"),
         ("approved_sources", "ct_service", "SELECT"),
         ("idempotency_keys", "ct_api", "INSERT,SELECT,UPDATE"),
+        ("login_attempts", "ct_definer", "DELETE,INSERT,SELECT"),
         ("sessions", "ct_definer", "DELETE,INSERT,SELECT,UPDATE"),
     ]
     assert protected == (len(NEW_TABLES),)

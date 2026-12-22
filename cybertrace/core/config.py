@@ -1,7 +1,7 @@
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, SecretStr, ValidationError
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import BeforeValidator, Field, SecretStr, ValidationError
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 ENV_PREFIX = "CYBERTRACE_"
 
@@ -38,6 +38,21 @@ def setting_name(field: str) -> str:
 class Settings(EnvironmentSettings):
     environment: Literal["dev", "demo"]
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+
+def split_list(value: object) -> object:
+    return [item.strip() for item in value.split(",")] if isinstance(value, str) else value
+
+
+Origin = Annotated[str, Field(pattern=r"^https?://[^/\s*,]+$")]
+
+
+class ApiSettings(EnvironmentSettings):
+    """Browsers may only call the API from the allowed origins, written like https://ui.example."""
+
+    allowed_origins: Annotated[list[Origin], NoDecode, BeforeValidator(split_list)]
+    api_host: str = "127.0.0.1"
+    api_port: int = Field(default=8000, ge=0, le=65535)
 
 
 class DatabaseSettings(EnvironmentSettings):

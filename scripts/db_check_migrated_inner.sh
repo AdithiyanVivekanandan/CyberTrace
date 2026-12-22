@@ -29,6 +29,6 @@ case "$1" in
       name=$(basename "$file" .sql)
       sql -d "${name##*_}_test" -f "$file" >"$work/$name.log" 2>&1 || { cat "$work/$name.log"; exit 1; }
     done
-    echo "LATER REVISIONS checks=$(cat "$work"/revision_*.log | grep -c 'PASS |') failed=0"
+    echo "LATER REVISIONS checks=$(cat "$work"/*_evidence.log "$work"/*_case.log | grep -c 'PASS |') failed=0"
     ;;
 esac

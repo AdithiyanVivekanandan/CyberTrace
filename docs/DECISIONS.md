@@ -2,6 +2,11 @@
 
 Newest first. One entry per decision: date, choice, reason, how to reverse it.
 
+- 2026-12-23: Login limits are 10 attempts per email and 50 per address in 15 minutes, in the new table `control.login_attempts` (`case_0003`). The design asked for limits in PostgreSQL but had no table. Someone who knows an email can block its login for 15 minutes; that is the price of the limit.
+- 2026-12-23: Sessions end after 30 minutes without use, or 12 hours. The cookie is `__Host-session`, Secure, HttpOnly and SameSite=Strict. Bearer tokens are not accepted.
+- 2026-12-23: Every changing request needs an `Origin` header from `CYBERTRACE_ALLOWED_ORIGINS`, also from curl. A missing header is refused.
+- 2026-12-23: Services open their transaction through `Caller` and leave it before returning, instead of a FastAPI `yield` dependency. FastAPI may finish such a dependency after the response is sent, which would report a failed commit as success.
+- 2026-12-23: Request bodies are limited to 1 MB in our own middleware. FastAPI's built-in limit answers in plain text, not in the one error shape.
 - 2026-12-22: The contracts are their own package, `contracts/cybertrace_contracts`, not `cybertrace/contracts/` as drawn in 02 section 3. Teammates can then install it without the backend.
 - 2026-12-22: Each agent has an `Exchange` model that holds its request and result. The rules that need both run there, so the backend, the command and the fixtures use the same check.
 - 2026-12-22: `error_response` has no `schema_version`, because 01 section 14 fixes its shape.

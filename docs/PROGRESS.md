@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 04, built. Steps 03 and 04 wait for review. Step 02 waits for re-review after round 3. Update this file at the end of every step.
+Current step: 05, built. Steps 03, 04 and 05 wait for review. Next: 06. Step 02 waits for re-review after round 3. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -9,6 +9,7 @@ Current step: 04, built. Steps 03 and 04 wait for review. Step 02 waits for re-r
 | 02 Migrations and login users | Round 1 to 3 findings fixed, not re-reviewed | `make check`: 120 tests, 162 checks on the raw files and on both Alembic orders | See below |
 | 03 Revision 4 schema additions | Built, not reviewed | 71 SQL checks in `db/tests` on both Alembic orders, `tests/integration/test_revision_4.py`, and the 162 baseline checks on the upgraded databases | See below |
 | 04 Contracts and sample data | Built, not reviewed | `tests/contract`, `tests/integration/test_contract_names.py` | See below |
+| 05 API core, login and errors | Built, not reviewed | `tests/integration/api`, 11 SQL checks in `db/tests/login_attempts_case.sql` | See below |
 
 ## Step 01
 
@@ -23,7 +24,7 @@ Tested
 Not tested
 - CI has never run. There is no GitHub remote yet.
 - The test server is used only as superuser, so nothing here proves isolation. Runtime logins arrive in step 02.
-- A log handler that a library adds after `configure_logging()` still writes raw text. Step 05 must check this for uvicorn.
+- A log handler that a library adds after `configure_logging()` still writes raw text. Step 05 turns uvicorn's own handlers off and tests that.
 - PostgreSQL still logs FATAL messages, such as a failed login with its user name.
 
 ## Step 02
@@ -80,3 +81,22 @@ Tested
 Not tested
 - No teammate has used it yet. Step 11 needs a yes from Members 2, 3 and 4.
 - The phrase checks on drafts and findings catch plain wording only. The full safety filter is step 12.
+
+## Step 05
+
+Run it with `make up`, `make migrate` and `make api`. Create a login with `python -m cybertrace.admin` (see the top of `cybertrace/admin.py`).
+
+Tested, against a real API server and the real runtime logins
+- Expired, idle, revoked and forged sessions, and a user disabled mid-session, are refused.
+- Unknown email, wrong password and disabled user give the same answer after one password check of the same cost. Sixteen guesses at once cannot pass the limit of ten.
+- Cross-site and missing origins are refused. CORS allows only the listed origins.
+- The same idempotency key and request runs once, also for six requests at the same moment. Another request with that key gets 409. A command that crashes halfway leaves nothing and can be repeated.
+- Each SQLSTATE has one answer without SQL, table names or stack traces. A failed commit is never reported as success.
+- The real process logs no request text, and stops cleanly.
+- The admin command reads the password only from a terminal.
+
+Not tested
+- Login times were not measured. The tests show the same work is done, not the same milliseconds.
+- Running behind a proxy. Set `FORWARDED_ALLOW_IPS` there, or everyone shares one address limit.
+- No live update stream exists yet. A test stream shows that waiting holds no connection; the real one is step 17.
+- Old idempotency keys are never deleted.

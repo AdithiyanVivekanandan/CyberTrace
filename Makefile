@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 GATES := lint format types test frozen database database-migrated audit secrets
 .DEFAULT_GOAL := check
-.PHONY: check sync up down migrate logins fmt $(GATES)
+.PHONY: check sync up down migrate logins api fmt $(GATES)
 
 # Runs every gate, four at a time, reports all failures, and fails if any gate failed.
 check:
@@ -51,6 +51,10 @@ down:
 # Builds or upgrades both databases of `make up` and sets up the logins. Safe to repeat.
 migrate: sync
 	uv run --no-sync --env-file .env python -m cybertrace.db.migrate
+
+# Runs the API against the databases of `make up`.
+api: sync
+	uv run --no-sync --env-file .env python -m cybertrace.api
 
 # Prints every runtime login with its roles, from a throwaway server, and checks them.
 logins: sync
