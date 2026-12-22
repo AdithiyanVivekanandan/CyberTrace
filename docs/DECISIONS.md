@@ -2,6 +2,9 @@
 
 Newest first. One entry per decision: date, choice, reason, how to reverse it.
 
+- 2026-12-22: Logs use an allowlist: `LogEvent` names, UUID objects in `*_id`, digests in `*_sha256`, and a few number fields. Free text cannot be checked for secrets. Third-party log messages are dropped, leaving their source. To allow a new field, extend `cybertrace/core/logging.py`.
+- 2026-12-22: PostgreSQL logs omit parameter values, row details and failed statements, because they can hold message text. To reverse it, edit `command` in `compose.yaml`.
+- 2026-12-22: CI runs `make check` with the same throwaway PostgreSQL container as a laptop, not a separate CI service. To reverse it, edit `.github/workflows/check.yml`.
 - 2026-12-22: Cross-case matches are shown only to case members and to supervisors.
 - 2026-12-22: One login user per process per database, each in exactly one `ct_*` role. This settles a wording difference between the two design documents.
 - 2026-12-22: PostgreSQL 16 in Docker Compose, one server with two databases. SQLAlchemy Core, psycopg 3, server-side cookie sessions.
