@@ -15,6 +15,14 @@ from cybertrace_contracts.text_rules import SHAPES, check_shape
         ("upi_id", "demo.seller@examplebank"),
         ("url", "https://shop.example/offer?id=1"),
         ("url", "shop.example"),
+        ("url", "shop.example:8080/offer?mail=a@b.example"),
+        ("url", "http://192.0.2.7/"),
+        ("url", "http://[2001:db8::1]:8080"),
+        ("url", "https://user@shop.example/x"),
+        ("url", "https://தமிழ்.example/சலுகை"),
+        ("domain", "தமிழ்.example"),
+        ("profile_url", "t.me/demo_seller"),
+        ("profile_url", "social.example/@demo"),
         ("profile_url", "https://social.example/@demo"),
         ("domain", "shop.example"),
         ("handle", "@demo_seller"),
@@ -38,6 +46,15 @@ def test_plausible_values_pass_even_if_badly_written(obs_type: str, value: str) 
         ("email", "ravi at example"),
         ("upi_id", "98765 43210"),
         ("url", "ravi@example.com"),
+        ("url", "ravi.k@example.com/x"),
+        ("url", "https://"),
+        ("url", "https:///offer"),
+        ("url", "https://[2001:db8::1/offer"),
+        ("url", "https://a@b@c.example"),
+        ("url", "javascript://shop.example"),
+        ("url", "3.5 lakh"),
+        ("domain", "ravi.k@example.com"),
+        ("domain", "shop..example"),
         ("profile_url", "@demo_seller"),
         ("domain", "https://shop.example/offer"),
         ("handle", "ravi@example.com"),
@@ -51,7 +68,7 @@ def test_values_of_another_type_are_refused(obs_type: str, value: str) -> None:
         check_shape(obs_type, value)
 
 
-@pytest.mark.parametrize("piece", ["1", "a", ".", "@", "a.", "1 ", "a@"])
+@pytest.mark.parametrize("piece", ["1", "a", ".", "@", "a.", "1 ", "a@", "https://", "[:"])
 @pytest.mark.parametrize("end", ["@", " ", "\n"])
 def test_long_hostile_values_are_checked_quickly(piece: str, end: str) -> None:
     """Values come from untrusted text, so no pattern may take explosive time."""
