@@ -7,6 +7,7 @@ import json
 import logging
 import re
 import sys
+import threading
 import traceback
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -81,8 +82,9 @@ class SafeStreamHandler(logging.StreamHandler[TextIO]):
 
 
 def log_uncaught(
-    kind: type[BaseException], error: BaseException, trace: TracebackType | None
+    kind: type[BaseException], error: BaseException | None, trace: TracebackType | None
 ) -> None:
+    error = error or BaseException()  # Python may omit it when memory is low.
     if issubclass(kind, KeyboardInterrupt):
         sys.__excepthook__(kind, error, trace)
         return
@@ -91,9 +93,31 @@ def log_uncaught(
     )
 
 
+def log_uncaught_in_thread(details: threading.ExceptHookArgs) -> None:
+    if not issubclass(details.exc_type, SystemExit):
+        log_uncaught(details.exc_type, details.exc_value, details.exc_traceback)
+
+
+def remove_other_handlers() -> None:
+    """Send existing named loggers to the root handler only. Their own handlers write raw text."""
+    for logger in list(logging.root.manager.loggerDict.values()):
+        if isinstance(logger, logging.Logger):
+            logger.handlers.clear()
+            logger.propagate = True
+
+
 def configure_logging(level: str, stream: TextIO | None = None) -> None:
-    """Send all logs of this process, and uncaught exceptions, through the safe formatter."""
+    """Send this process's logs, warnings and uncaught exceptions through the safe formatter.
+
+    Call it after libraries have set up their own logging: handlers added later are not removed.
+    """
     handler = SafeStreamHandler(stream or sys.stdout)
     handler.setFormatter(JsonFormatter())
     logging.basicConfig(level=level, handlers=[handler], force=True)
+    remove_other_handlers()
+    logging.captureWarnings(True)
     sys.excepthook = log_uncaught
+    sys.unraisablehook = lambda details: log_uncaught(
+        details.exc_type, details.exc_value, details.exc_traceback
+    )
+    threading.excepthook = log_uncaught_in_thread

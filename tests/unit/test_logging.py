@@ -3,6 +3,7 @@ import json
 import logging
 import subprocess
 import sys
+import threading
 from collections.abc import Iterator
 from uuid import UUID
 
@@ -25,13 +26,15 @@ class Event(LogEvent):
 @pytest.fixture
 def stream() -> Iterator[io.StringIO]:
     root = logging.getLogger()
-    handlers, level, hook = root.handlers[:], root.level, sys.excepthook
+    handlers, level = root.handlers[:], root.level
+    hooks = sys.excepthook, sys.unraisablehook, threading.excepthook
     output = io.StringIO()
     configure_logging("DEBUG", stream=output)
     yield output
     root.handlers[:] = handlers
     root.setLevel(level)
-    sys.excepthook = hook
+    sys.excepthook, sys.unraisablehook, threading.excepthook = hooks
+    logging.captureWarnings(False)
 
 
 def read(stream: io.StringIO) -> dict[str, object]:
@@ -105,6 +108,28 @@ def test_uncaught_exception_is_logged_without_its_message() -> None:
     )
     assert result.returncode == 1
     assert json.loads(result.stdout)["error_type"] == "RuntimeError"
+    assert PASSWORD not in result.stdout + result.stderr
+
+
+def test_unraisable_error_and_warning_omit_their_text() -> None:
+    code = f"""
+import warnings
+from cybertrace.core.logging import configure_logging
+
+class Broken:
+    def __del__(self):
+        raise ValueError({PASSWORD!r})
+
+configure_logging("INFO")
+Broken()
+warnings.warn({PASSWORD!r})
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=30, check=True
+    )
+    lines = [json.loads(line) for line in result.stdout.splitlines()]
+    assert [line["event"] for line in lines] == ["process.uncaught_exception", "message.dropped"]
+    assert lines[0]["error_type"] == "ValueError"
     assert PASSWORD not in result.stdout + result.stderr
 
 
