@@ -58,8 +58,13 @@ def test_the_benchmark_counts_what_the_model_misses(tmp_path: Path) -> None:
     model = FakeModel(replies=['{"mentions": []}'])
     with serve(model.app()) as url:
         result = subprocess.run(
-            [sys.executable, "-m", "cybertrace.gateway.benchmark", "--rounds", "1"]
-            + ["--output", str(tmp_path)],
+            [
+                sys.executable,
+                "-m",
+                "cybertrace.gateway.benchmark",
+                "--rounds=1",
+                f"--output={tmp_path}",
+            ],
             env={"CYBERTRACE_MODEL_URL": url + "/v1", "CYBERTRACE_MODEL_NAME": "org/fake:1"},
             capture_output=True,
             text=True,

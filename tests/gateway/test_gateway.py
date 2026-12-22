@@ -170,10 +170,11 @@ def test_waiting_in_the_queue_counts_towards_the_timeout(gateway: Setup) -> None
 
 
 def test_a_caller_that_goes_away_frees_the_slot(gateway: Setup) -> None:
+    """The time limit is longer than the test, so only the disconnect can free the slots."""
     gateway.local.replies = ["hang", "hang", '{"value": 1}']
 
     async def work(client: GatewayClient) -> None:
-        tasks = [asyncio.create_task(client.complete(call())) for _ in range(3)]
+        tasks = [asyncio.create_task(client.complete(call(timeout_seconds=300))) for _ in range(3)]
         await until(lambda: gateway.local.running == 2)
         while not (await client.status()).waiting:
             await asyncio.sleep(0.01)
@@ -181,7 +182,7 @@ def test_a_caller_that_goes_away_frees_the_slot(gateway: Setup) -> None:
             task.cancel()
         await until_idle(client)
         await until(lambda: gateway.local.cancelled == 2)
-        assert (await client.complete(call())).complete
+        assert (await client.complete(call(timeout_seconds=300))).complete
 
     gateway.run(work)
 
