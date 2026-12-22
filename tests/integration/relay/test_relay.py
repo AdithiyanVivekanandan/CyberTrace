@@ -343,21 +343,23 @@ def test_two_relays_with_the_same_event(scene: Scene) -> None:
 
 
 def test_relays_take_turns_in_one_conversation(scene: Scene) -> None:
-    """Without the lock on the thread, both would give their turn the same number."""
+    """One relay writes an edit while the other handles the original, which is now outdated."""
     add_event(scene)
     relay_all(scene.server)
-    first = add_event(scene)
+    changed = edit(scene, "m1")
     with scene.case_db() as admin, scene.case_db() as observer, ThreadPoolExecutor(2) as pool:
         with admin.transaction():
             admin.execute("LOCK TABLE work.jobs")
             one = pool.submit(relay_all, scene.server)
             wait_until(lambda: waiting(observer) == 1)
-            second = add_event(scene)
+            original = add_event(scene, message_ref="m1")
             other = pool.submit(relay_all, scene.server)
             wait_until(lambda: waiting(observer) == 2)
         one.result(timeout=20)
         other.result(timeout=20)
-    assert [outbox(scene, event) for event in (first, second)] == [("delivered", 1, None)] * 2
+    assert [outbox(scene, event) for event in (changed, original)] == [("delivered", 1, None)] * 2
+    assert job_types(scene, changed) == ["conversation"]
+    assert job_types(scene, original) == ["extraction"]
 
 
 def waiting(observer: psycopg.Connection) -> int:
