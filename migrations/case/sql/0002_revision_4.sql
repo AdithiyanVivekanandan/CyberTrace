@@ -122,21 +122,17 @@ BEGIN
   VALUES (p_token_sha256, p_user, p_idle, now() + p_lifetime);
 END $$;
 
--- Returns the enabled user of a live session, or no row. Activity is recorded at most once a minute.
+-- Returns the enabled user of a live session, or no row. Every use starts the idle time again.
 CREATE FUNCTION control.resolve_session(p_token_sha256 bytea)
 RETURNS TABLE (user_id uuid, tenant_id uuid, email text, display_name text, role text)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = control, pg_temp AS $$
-BEGIN
+LANGUAGE sql SECURITY DEFINER SET search_path = control, pg_temp AS $$
   UPDATE control.sessions s SET last_seen_at = now()
+    FROM control.users u
    WHERE s.token_sha256 = p_token_sha256 AND s.revoked_at IS NULL AND s.expires_at > now()
      AND s.last_seen_at + s.idle_timeout > now()
-     AND s.last_seen_at < now() - least(interval '1 minute', s.idle_timeout / 2);
-  RETURN QUERY
-    SELECT u.user_id, u.tenant_id, u.email, u.display_name, u.role
-      FROM control.sessions s JOIN control.users u ON u.user_id = s.user_id
-     WHERE s.token_sha256 = p_token_sha256 AND s.revoked_at IS NULL AND s.expires_at > now()
-       AND s.last_seen_at + s.idle_timeout > now() AND u.disabled_at IS NULL;
-END $$;
+     AND u.user_id = s.user_id AND u.disabled_at IS NULL
+  RETURNING u.user_id, u.tenant_id, u.email, u.display_name, u.role;
+$$;
 
 CREATE FUNCTION control.revoke_session(p_token_sha256 bytea) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = control, pg_temp AS $$
