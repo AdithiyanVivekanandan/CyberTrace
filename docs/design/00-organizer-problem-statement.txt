@@ -1,0 +1,482 @@
+   Agentic AI-Powered Interactive Honeypots for Cybercrime Suspect
+                     Identification and Profiling
+
+A. Operational Need
+
+Cybercrime perpetrators frequently use social media, messaging
+applications, fraudulent e-commerce websites and other online platforms to
+communicate with victims while concealing their actual identities.
+
+During cybercrime investigations, police officers may need to engage
+suspicious accounts, analyse responses, identify disclosed phone numbers,
+payment identifiers, associated accounts and other investigative clues, and
+correlate the findings with existing intelligence.
+
+These activities require considerable manual effort, particularly when
+multiple accounts and communication platforms are involved.
+
+An Agentic AI-powered interactive honeypot can assist investigators by
+managing authorized conversations, extracting relevant information and
+correlating investigative leads.
+
+The proposed solution must integrate with actual social-media
+platforms,    messaging     applications   and    supported    website
+communication interfaces. It should operate through connected accounts
+rather than requiring investigators to manually copy messages between
+applications.
+
+The objective is to develop a common AI-driven investigation platform
+capable    of  conducting     approved    engagements across different
+communication environments while maintaining conversation context,
+evidence records and investigator oversight.
+
+B. What Participants Must Build
+
+A deployable Agentic AI-based application with the following capabilities.
+
+(a) Integration with Social Media and Messaging Platforms
+
+The application should support integration with:
+  1. Facebook Messenger
+  2. Instagram Direct Messages
+  3. WhatsApp
+  4. Telegram
+  5. X (Twitter)
+  6. E-commerce websites, including websites suspected of being used for
+     fraud
+
+The developed solution must have the ability to connect authorized accounts
+to supported platforms through official APIs or other expressly permitted
+integration mechanisms.
+
+The application should be capable of:
+   Connecting and managing authorized communication accounts.
+   Receiving incoming messages from connected platforms.
+   Sending AI-generated replies through the same platforms, where
+     permitted.
+   Identifying the originating platform and conversation.
+   Maintaining separate conversation histories for different accounts.
+   Managing multiple approved conversations.
+   Detecting and recording incoming links, contact details and other
+     relevant information.
+   Reporting      connection    failures, permission     limitations   and
+     unsupported operations.
+
+(b) Integration with Different E-Commerce Websites
+
+The system should support interaction with different e-commerce websites,
+particularly websites suspected of facilitating fraudulent activities.
+
+Unlike messaging applications, e-commerce websites may use different
+layouts, navigation structures, chat widgets and contact mechanisms.
+
+The proposed system should intelligently identify and operate the available
+communication interfaces.
+
+It should be capable of:
+     Opening approved website URLs in a controlled browser environment.
+     Identifying relevant product, seller and contact pages.
+     Detecting chat widgets, enquiry forms and seller communication
+      options.
+     Navigating website elements needed for an approved engagement.
+     Sending and receiving messages through supported interfaces.
+     Understanding relevant product descriptions, seller information and
+      conversation context.
+      Adapting to differences in website layout and interface structure.
+      Recording the webpages and interactions associated with each
+       conversation.
+
+The system should not depend entirely on hard-coded website-specific
+scripts.
+
+Where a website changes its layout, the AI should attempt to identify the
+corresponding permitted interface elements and continue the authorized
+workflow.
+
+If the website requires unsupported authentication, CAPTCHA bypass or
+other prohibited actions, the system must stop and report the limitation.
+
+(c) Case Creation and Suspect Lead Input
+
+Investigators should be able to create a case and provide available details,
+including:
+    Case/complaint reference.
+    Suspected cybercrime category.
+    Social media profile or messaging identifier.
+    Phone number, username or account handle.
+    Website URL, where applicable.
+    Available background information.
+    Relevant previous complaint or intelligence references.
+
+
+The system should allow investigators to select the accounts to engage,
+approve the engagement objective and define the permitted scope.
+
+Where the connected platform permits outbound contact, the system may
+initiate an investigator-approved conversation. Otherwise, it should process
+permitted incoming conversations without attempting to bypass platform
+restrictions.
+
+(d) Autonomous AI-Based Conversation Management
+
+The AI should be capable of managing conversations with minimal manual
+intervention after investigator approval.
+The system should:
+   1. Understand incoming messages and the existing conversation context.
+   2. Generate appropriate, context-aware responses.
+  3. Identify relevant investigative questions based on information already
+      received.
+  4. Adapt its responses when new information or contradictions appear.
+  5. Maintain conversation continuity across multiple exchanges.
+  6. Identify relevant disclosures without repeatedly asking the same
+      questions.
+  7. Pause or escalate conversations when investigator intervention is
+      required.
+The conversational engine should not operate solely through predefined
+questions and responses.
+
+The AI must demonstrate the ability to analyse information received,
+determine an appropriate next action and update its approach based on
+subsequent replies.
+
+The system should operate within investigator-defined boundaries. It must
+not independently expand contact to additional accounts or undertake
+unapproved activities.
+
+(e) Multi-Agent AI Architecture
+
+The proposed solution should demonstrate coordinated AI capabilities for
+the following functions:
+
+Conversation Management Agent
+Manages approved conversations, understands replies, maintains context
+and selects appropriate follow-up questions.
+
+Information Extraction Agent
+Identifies relevant investigative details from messages and other authorized
+information sources.
+
+Intelligence Correlation Agent
+Compares extracted indicators across conversations, platforms and existing
+intelligence records.
+
+Profiling and Reporting Agent
+Generates structured account profiles, highlights possible connections and
+prepares investigation reports.
+These functions may be implemented through coordinated agents or
+dedicated AI tools, provided the solution demonstrates autonomous
+decision-making and information exchange between functional components.
+
+(f) Investigative Information Extraction
+
+The AI should automatically identify relevant information disclosed during
+conversations, including:
+    Names and aliases.
+    Phone numbers.
+    Email addresses.
+    Social media usernames and profile URLs.
+    Telegram or WhatsApp identifiers.
+    UPI IDs and other payment identifiers.
+    Bank account details voluntarily shared.
+    Cryptocurrency wallet addresses.
+    Website URLs and domain names.
+    Claimed geographical locations.
+    Associated persons, accounts and organisations.
+    Details of products, services or financial schemes advertised.
+    Other digital identifiers relevant to the investigation.
+
+
+The system must preserve the original message supporting each extracted
+item.
+
+Information should be classified as a directly observed identifier, an
+unverified claim or an AI-generated inference, as appropriate.
+
+(g) Cross-Platform Intelligence Correlation
+
+The system should compare information collected from different platforms
+and conversations to identify possible relationships.
+Examples include:
+  1. The same phone number appearing in Telegram and WhatsApp
+      conversations.
+  2. An Instagram account and a fraudulent e-commerce website sharing
+      the same payment identifier.
+  3. Multiple suspicious accounts referring to a common website.
+  4. Repeated email addresses, UPI IDs or cryptocurrency wallet addresses
+      across different cases.
+  5. Different online accounts using similar fraud narratives and common
+      digital infrastructure.
+  6. Conflicting information disclosed by the same account across
+     conversations.
+
+The system should distinguish exact identifier matches from weaker
+similarities.
+
+It must not conclude that multiple accounts belong to the same individual
+solely because they share an indicator.
+
+(h) Cybercrime Behaviour and Modus Operandi Analysis
+
+The AI should analyse conversation content to identify possible fraud
+patterns.
+
+Illustrative categories include:
+     Online investment and trading fraud.
+     Fake employment and recruitment scams.
+     Task-based scams.
+     Fraudulent e-commerce activities.
+     Customer-care impersonation.
+     Loan and financial-service fraud.
+     Other online financial fraud schemes.
+
+
+The application should identify relevant statements, repeated narratives,
+unusual payment requests and changes in the account's claims.
+
+All classifications must be supported by identifiable source material and
+remain subject to investigator verification.
+
+(i) Multi-Platform Conversation Management Dashboard
+
+The application should provide a unified dashboard through which
+investigators can view and manage connected communication platforms.
+
+The dashboard should display:
+   Connected platforms and accounts.
+   Integration and authentication status.
+   Active, paused and completed conversations.
+   Incoming and outgoing messages.
+   AI-generated responses and actions.
+   Extracted investigative indicators.
+   Related accounts and cross-case matches.
+      Investigator alerts and pending approvals.
+
+Investigators should be able to open a conversation, review its history,
+intervene when required and stop further AI responses.
+
+(j) Conversation Monitoring and Investigator Controls
+
+The system should support:
+  1. Investigator approval before an engagement begins.
+  2. Configuration of permitted engagement objectives and limits.
+  3. Autonomous responses within approved boundaries.
+  4. Manual takeover of an ongoing conversation.
+  5. Immediate pause or termination of automated engagement.
+  6. Review and correction of extracted information.
+  7. Approval or rejection of suggested account relationships.
+  8. Audit logging of AI and investigator actions.
+
+Any operation outside the approved scope must require fresh authorization.
+
+(k) Suspect Account Profiling
+
+The application should automatically generate an evidence-linked profile for
+each suspicious account based on collected information.
+
+The profile should include:
+   Platform and account identifiers.
+   Relevant disclosed names and aliases.
+   Contact and financial identifiers.
+   Associated websites and accounts.
+   Claimed locations, where available.
+   Possible fraud type or modus operandi.
+   Significant conversation findings.
+   Cross-platform matches.
+   Contradictions and unresolved questions.
+   Evidence references.
+   Verification status.
+
+
+Profiles should be treated as investigative intelligence rather than conclusive
+identification of an individual.
+
+(l) Evidence Preservation
+The system must preserve relevant communication and interaction records.
+For each conversation, capture:
+    Case reference.
+    Platform name.
+    Account or conversation identifier.
+    Incoming and outgoing messages.
+    Message identifiers, where provided.
+    Message timestamps.
+    Relevant attachment references.
+    AI actions and investigator interventions.
+    Website URL and interaction details, where applicable.
+    Evidence export time.
+    SHA-256 hash of exported evidence files.
+
+
+Original conversation records must remain distinguishable from AI-
+generated summaries and subsequent annotations.
+
+Failed message delivery and platform errors should also be logged.
+
+(m) Investigation Reports and Export
+
+The application should generate investigator-readable reports containing:
+   Case information.
+   Platforms and accounts involved.
+   Conversation summary and timeline.
+   Extracted investigative identifiers.
+   Correlated accounts and shared indicators.
+   Suggested fraud classifications.
+   Supporting messages and evidence references.
+   Unverified information requiring further examination.
+   Recommended investigative follow-up.
+
+
+Reports should be exportable to PDF.
+Structured intelligence records should be exportable to CSV/XLSX.
+
+(n) Platform Integration Architecture and Extensibility
+
+The product should use a common integration architecture so that
+additional social media applications, messaging platforms and website types
+can be supported without redesigning the entire AI system.
+
+Each integration should provide standardized functions for:
+       Account connection and authentication.
+       Receiving messages.
+       Sending permitted messages.
+       Retrieving conversation history where authorized.
+       Monitoring delivery and connection status.
+       Handling attachments where supported.
+       Reporting platform-specific restrictions and errors.
+
+The AI conversation and intelligence modules should remain independent of
+individual platform APIs.
+
+The system should use secure credential storage, restricted access to
+connected accounts and configurable controls for external data
+transmission.
+
+C. Expected Outputs
+The application should produce the following consolidated records.
+Field                 Description
+Case Reference        Investigation or complaint identifier
+                      Messenger / Instagram / WhatsApp / Telegram / X /
+Platform
+                      E-commerce
+Account Identifier    Connected account or relevant conversation account
+Integration Status    Connected / Restricted / Pending Approval / Error
+Conversation
+                      Active / Paused / Completed / Failed
+Status
+Conversation
+                      Incoming and outgoing messages
+History
+AI Actions            Responses, decisions and related actions
+Extracted
+                      Phone, email, UPI, website and other indicators
+Identifiers
+Associated
+                      Potentially related accounts across platforms
+Accounts
+Fraud
+                      Suggested fraud category
+Classification
+Behavioural
+                      Relevant conversation patterns
+Findings
+Identity
+                      Disclosed details and verification status
+Information
+Evidence Reference Original messages and related records
+AI Assessment       Findings and supporting reasons
+Human Verification Pending / Accepted / Rejected
+Investigator
+                    Manual observations and follow-up actions
+Remarks
+Report Export       PDF / CSV / XLSX
+
+D. Key Conditions
+   1. Real platform integration is a core product requirement. Simulated
+      interfaces may be used for development and testing but must not be
+      presented as completed live integrations.
+   2. All integrations must operate through authorized accounts and
+      platform-supported communication mechanisms. Platform restrictions
+      and approval requirements must be respected.
+   3. The hackathon demonstration must use test accounts, consenting
+      participants and authorized websites. Contacting actual suspects is
+      not part of the student demonstration.
+   4. Initial engagements require investigator approval. The AI may manage
+      subsequent exchanges autonomously only within approved
+      boundaries and platform permissions.
+   5. The system must not bypass authentication, CAPTCHAs, access
+      restrictions, rate limits or messaging permissions.
+   6. The system must not solicit passwords or OTPs, conduct
+      unauthorized account access, deliver malicious content, or execute
+      financial transactions.
+   7. AI-generated observations and account associations must be
+      supported by original records and treated as investigative leads until
+      verified.
+   8. Original conversation records must be preserved separately from AI-
+      generated summaries and corrections.
+   9. Sensitive case information must be protected through access controls,
+      secure storage and appropriate restrictions on third-party AI
+      processing.
+   10.       The system must clearly report when an integration is
+      unavailable because of missing credentials, platform permissions or
+      unsupported API functionality. Such an integration must not be
+      marked operational.
+
+E. Required Demonstration
+
+Participants should demonstrate the operation of the developed product
+through authorized test accounts and websites.
+1. Live Platform Connectivity
+The proposed product shall be designed to integrate with Facebook
+Messenger, Instagram, WhatsApp, Telegram, X and e-commerce
+website communication interfaces through authorized integration
+mechanisms.
+
+For the hackathon demonstration, participants must establish
+genuine end-to-end messaging integration with at least two different
+social-media or messaging platforms. Both integrations must
+demonstrate permitted message reception, AI-generated responses
+and conversation recording.
+
+Participants must also demonstrate adaptive interaction with at least
+two differently structured, authorized e-commerce test websites.
+For the remaining platforms, participants must submit the connector
+implementation, supported functions, integration status and any
+outstanding access requirements. These shall not be considered
+completed live integrations until demonstrated successfully.
+
+All integrations must comply with platform permissions, and the
+organizers should provide the necessary test accounts and API access
+for integrations mandated during evaluation.
+
+2. Autonomous Conversation
+Demonstrate an AI-managed conversation that responds to a new and
+unexpected piece of information and selects an appropriate follow-up
+without relying on a fixed question sequence.
+
+3. Information Extraction
+Demonstrate extraction of multiple investigative indicators, with each
+linked to the original message.
+
+4. Cross-Platform Correlation
+Demonstrate identification of a matching identifier across two
+separate test conversations or platforms.
+
+5. Investigator Intervention
+Demonstrate pausing a conversation, manually reviewing the AI's
+findings and approving or rejecting a suggested account association.
+
+6. Evidence and Report Generation
+     Demonstrate export of the conversation record, extracted indicators
+     and an evidence-linked investigation report.
+
+F. Submission Requirements
+Participants must submit:
+   1. Working application and source code.
+   2. Installation and deployment instructions.
+   3. Implemented platform connectors and integration documentation.
+   4. Details of APIs, permissions and external services used.
+   5. Evidence of successful end-to-end live integrations.
+   6. Demonstration accounts and authorized test environment.
+   7. Sample conversation records and extracted intelligence.
+   8. Example investigation report.
+   9. Known limitations and outstanding access requirements.
+
