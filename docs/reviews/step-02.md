@@ -61,3 +61,24 @@ All three are real. The first two were reproduced with the reviewer's tests, unc
 - Found while fixing P1: text with a broken emoji (a lone surrogate) cannot be sent, and Python's `UnicodeEncodeError` keeps the whole text in its `object` field. That field is now emptied too.
 
 Not covered: an error reporter that records local variables would still see the input in the calling code. Do not enable that option.
+
+## Round 3
+
+Reviewed commit `d8c74c8d811a3485d0210f4c5d901d328937ffd7`.
+
+**P1 — A committed access revocation can leave an existing session connected.** At `cybertrace/db/bootstrap.py:22`, the evidence bootstrap checks and revokes obsolete grants on both application databases. At line 25 it terminates sessions only in the current database. If the run stops after the evidence phase, a login whose case-database CONNECT grant was just revoked can keep using its existing case session. PostgreSQL checks CONNECT when admitting a connection. A clean run can hide the issue because the later case phase performs another cleanup.
+
+- **Regression test.** `test_committed_cross_database_revocation_closes_idle_session` opens an authorized idle fixture session, runs the evidence phase, and checks the committed privilege and backend PID from the administrative catalog. It reads no case data. This finding follows from the SQL and commit order. Docker blocked independent runtime confirmation.
+- **Smallest fix.** After each successful privilege check, terminate sessions for the managed login/database pairs that lost access across both databases on that server. Make cleanup repeatable after interruption.
+
+**Previous findings.** Both databases are now checked inside the transaction establishing new role memberships. The error filter clears SQLAlchemy parameters and replaces psycopg's retained diagnostic fields. The migration engine now supplies the lock timeout as a connection option, including for the raw baseline connection. Both Alembic successor-generation tests passed.
+
+**Verification.** Ran `UV_CACHE_DIR=/tmp/cybertrace-review-uv UV_HTTP_RETRIES=0 PIP_AUDIT_CACHE_DIR=/tmp/cybertrace-review-audit make check`. Pytest ended with `7 failed, 70 passed, 43 errors in 1.64s`, and Make ended with `make: *** [Makefile:8: check] Error 2`. Docker socket access was denied and escalation is disabled. The PostgreSQL integration tests, IT13, raw and migrated 162-check runs, and containerized secret scan remain independently unverified. DNS failure also blocked the dependency audit. Lint, formatting, strict typing and frozen baseline checksums passed.
+
+After adding the regression test, `.venv/bin/ruff check tests/integration/test_review_step02.py` reported `All checks passed!` and `.venv/bin/mypy` reported `Success: no issues found in 37 source files`. The focused command `.venv/bin/pytest -q tests/unit/test_review_step02.py tests/integration/test_review_step02.py::test_committed_cross_database_revocation_closes_idle_session --tb=line` ended with `1 failed, 2 passed in 0.09s`. The new test stopped at Docker startup before its assertions.
+
+VERDICT: fix needed
+
+### Builder's answers
+
+- P1, open sessions: reproduced with the reviewer's test, then fixed. After each login transaction, sessions without the right to connect are ended in both databases on that server. It does not depend on what the current run revoked, so a repeated run finishes an interrupted cleanup.

@@ -22,8 +22,9 @@ def set_up_logins(
         check_database_access(connection)
     # Losing the right to connect does not end a session that is already open.
     connection.execute(
-        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database()"
-        " AND usesysid IS NOT NULL AND NOT has_database_privilege(usesysid, datid, 'CONNECT')"
+        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = ANY(%s)"
+        " AND usesysid IS NOT NULL AND NOT has_database_privilege(usesysid, datid, 'CONNECT')",
+        (list(Database),),
     )
 
 

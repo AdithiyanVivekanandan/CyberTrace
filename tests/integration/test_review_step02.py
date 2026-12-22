@@ -1,4 +1,5 @@
 import asyncio
+import time
 from contextlib import suppress
 from uuid import UUID
 
@@ -107,3 +108,30 @@ def test_reportable_database_error_fields_omit_bound_input(migrated_server: Post
 
     params, diagnostic = asyncio.run(run())
     assert marker not in repr((params, diagnostic))
+
+
+def test_committed_cross_database_revocation_closes_idle_session() -> None:
+    with start_postgres() as server, server.connect_as_superuser() as admin:
+        settings = server.settings()
+        migrate(settings)
+        admin.execute("GRANT CONNECT ON DATABASE case_db TO evidence_api")
+        with psycopg.connect(
+            host="127.0.0.1",
+            port=server.port,
+            dbname="case_db",
+            user="evidence_api",
+            password="fake-evidence_api",  # noqa: S106 - disposable fixture
+            connect_timeout=5,
+            autocommit=True,
+        ) as idle:
+            pid = idle.info.backend_pid
+            # Stop at the completed evidence phase. No case data is queried.
+            with server.connect_as_superuser(Database.EVIDENCE) as evidence:
+                passwords = settings.passwords([login.password_setting for login in LOGINS])
+                set_up_logins(evidence, Database.EVIDENCE, passwords)
+            assert admin.execute(
+                "SELECT has_database_privilege('evidence_api', 'case_db', 'CONNECT')"
+            ).fetchone() == (False,)
+            deadline = time.monotonic() + 3
+            while admin.execute("SELECT 1 FROM pg_stat_activity WHERE pid = %s", (pid,)).fetchone():
+                assert time.monotonic() < deadline, "revoked session still connected"
