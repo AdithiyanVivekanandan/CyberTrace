@@ -52,3 +52,14 @@ All three were reproduced first with the reviewer's tests, then fixed in the com
 - P0, Ctrl-C: an interrupt now goes through the same safe log event as any uncaught exception. The exit status is still 130.
 - P1, NaN: NaN and infinity are dropped and counted in `dropped_fields`; the rest of the event is kept.
 - P2, level: the safe handler now has the configured level too.
+
+## Round 3
+
+Reviewed commit `7a3018d8023c815568fe68fca17eb474c25f83b9`. All three round 2 regression tests passed. No open P0 or P1 finding identified.
+
+- Interrupting exception handling now preserves the privacy of the original exception. Non-finite measurements are dropped while the rest of the JSON event is retained. The configured severity threshold applies to records from named loggers. An additional check configured logging twice and confirmed that only the current output stream received the single expected ERROR event.
+- `.venv/bin/pytest -q tests/unit/test_review_step01.py tests/unit/test_logging.py tests/unit/test_gate_scripts.py` ended with `45 passed in 0.55s`. This covers the earlier Python logging findings, the exact database summary requirement, and failure propagation when the audit or scanner reports incomplete work.
+- `UV_CACHE_DIR=/tmp/cybertrace-review-uv UV_HTTP_RETRIES=0 PIP_AUDIT_CACHE_DIR=/tmp/cybertrace-review-audit make check` ended with `2 failed, 64 passed, 2 errors in 1.63s` and `make: *** [Makefile:8: check] Error 2`. Lint, format, strict typing, frozen baseline checksums and the dependency audit passed. All four pytest failures or errors occurred during Docker setup, before the PostgreSQL assertions ran.
+- The workspace denied access to the Docker socket and does not allow escalation. Fresh-clone PostgreSQL startup, the 162 baseline checks and the containerized secret scan remain independently unverified here. The builder records a successful local run in `docs/PROGRESS.md`. CI execution also remains unverified.
+
+VERDICT: clean
