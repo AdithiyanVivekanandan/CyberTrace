@@ -191,8 +191,8 @@ def test_it5_two_deliveries_that_overlap(capture_url: str, telegram_scene: Scene
 def test_it6_a_mixed_batch_keeps_only_what_is_in_scope(
     capture_url: str, simulated_scene: Scene
 ) -> None:
-    outside = element("e2", "planted-out-of-scope", thread="stranger-9")
-    broken = element("e4", "planted-broken", extra="x")
+    outside = element("e2", "only-in-it6-out-of-scope", thread="only-in-it6-stranger")
+    broken = element("e4", "only-in-it6-broken", extra="x")
     items = [element("e1", "in scope"), outside, element("e3", "also in scope"), broken]
     answer = post_batch(capture_url, simulated_scene.connection_id, *items)
     assert answer.status_code == 200
@@ -205,9 +205,11 @@ def test_it6_a_mixed_batch_keeps_only_what_is_in_scope(
         ).fetchall()
         for table in ("receipts", "events", "rejections", "receipt_events"):
             rows = admin.execute(f"SELECT t::text FROM capture.{table} t").fetchall()  # noqa: S608
-            assert not [row for row in rows if "planted-" in row[0] or "stranger-9" in row[0]]
+            assert not [
+                row for row in rows if "only-in-it6-" in row[0] or "only-in-it6-stranger" in row[0]
+            ]
     assert (form, wrapper_digest) == ("filtered_projection", hashlib.sha256(wrapper).digest())
-    assert b"planted-" not in raw
+    assert b"only-in-it6-" not in raw
     assert json.loads(raw) == {
         "elements": [
             {"path": "elements[0]", "element": items[0]},

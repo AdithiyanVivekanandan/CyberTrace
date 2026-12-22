@@ -342,6 +342,24 @@ def test_two_relays_with_the_same_event(scene: Scene) -> None:
     assert outbox(scene, event) == ("delivered", 2, None)
 
 
+def test_relays_take_turns_in_one_conversation(scene: Scene) -> None:
+    """Without the lock on the thread, both would give their turn the same number."""
+    add_event(scene)
+    relay_all(scene.server)
+    first = add_event(scene)
+    with scene.case_db() as admin, scene.case_db() as observer, ThreadPoolExecutor(2) as pool:
+        with admin.transaction():
+            admin.execute("LOCK TABLE work.jobs")
+            one = pool.submit(relay_all, scene.server)
+            wait_until(lambda: waiting(observer) == 1)
+            second = add_event(scene)
+            other = pool.submit(relay_all, scene.server)
+            wait_until(lambda: waiting(observer) == 2)
+        one.result(timeout=20)
+        other.result(timeout=20)
+    assert [outbox(scene, event) for event in (first, second)] == [("delivered", 1, None)] * 2
+
+
 def waiting(observer: psycopg.Connection) -> int:
     row = observer.execute("SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted").fetchone()
     assert row
