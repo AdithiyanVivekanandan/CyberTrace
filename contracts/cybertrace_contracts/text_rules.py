@@ -18,6 +18,25 @@ IDENTITY = re.compile(
     r"|\bbelongs? to\b|\b(?:real|true) (?:identity|name)\b|ஒரே நபர்|உரிமையாளர்"
 )
 
+NUMBER = re.compile(r"(?:[^\d@]*\d){6}[^@]*")  # Six digits or more, and no @.
+ADDRESS = re.compile(r"[^\s@]+@[^\s@]+")
+WEB = re.compile(r"[^\s@]+\.\S+")
+# The loosest shape of each type. It refuses a wrong label, not a badly written value: step 11
+# normalizes values, and keeps those it cannot normalize for review.
+SHAPES = {
+    "phone": NUMBER,
+    "bank_account": NUMBER,
+    "email": ADDRESS,
+    "upi_id": ADDRESS,
+    "url": WEB,
+    "profile_url": WEB,
+    "domain": re.compile(r"[^\s@/]+\.[^\s@/]+"),
+    "handle": re.compile(r"@?[^\s@]+"),
+    "telegram_id": re.compile(r"@?[^\s@]+"),
+    "whatsapp_id": re.compile(r"\+?\d[\d ()-]{5,}(?:@\S+)?"),
+    "crypto_address": re.compile(r"[a-z0-9:]{20,}"),
+}
+
 
 def plain(text: str) -> str:
     """Undo lookalike widths and invisible characters before looking for phrases."""
@@ -41,3 +60,9 @@ def no_identity_claim(text: str) -> str:
     if IDENTITY.search(plain(text)):
         raise ValueError("a finding cannot claim ownership or identity")
     return text
+
+
+def check_shape(obs_type: str, value: str) -> None:
+    shape = SHAPES.get(obs_type)
+    if shape and not shape.fullmatch(plain(value)):
+        raise ValueError("the value cannot be of that type")

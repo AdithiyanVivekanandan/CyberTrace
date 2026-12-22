@@ -319,6 +319,57 @@
           ]
         }
       }
+    },
+    {
+      "name": "page that ends after the text",
+      "reason": "a page ends outside the text",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "event_id": "00000021-0000-4000-8000-000000000000",
+          "event_revision": 2,
+          "text": "Complaint 😀 filed by Demo User\nபணம் அனுப்பிய UPI: demo.seller@examplebank",
+          "text_sha256": "90eb6f09370c1024899d1d8a396364bcdb98aabcd897862a6f4eaa1dac0100d4",
+          "pages": [
+            {
+              "page": 1,
+              "start": 0,
+              "end": 31
+            },
+            {
+              "page": 2,
+              "start": 31,
+              "end": 74
+            }
+          ]
+        },
+        "result": {
+          "schema_version": "1",
+          "mentions": [
+            {
+              "obs_type": "name",
+              "raw_value": "Demo User",
+              "start": 21,
+              "end": 30,
+              "claim_type": "observed",
+              "polarity": "affirmed",
+              "speaker_role": "unknown",
+              "page": 1
+            },
+            {
+              "obs_type": "upi_id",
+              "raw_value": "demo.seller@examplebank",
+              "start": 50,
+              "end": 73,
+              "claim_type": "observed",
+              "polarity": "affirmed",
+              "speaker_role": "unknown",
+              "page": 2
+            }
+          ]
+        }
+      }
     }
   ]
 }

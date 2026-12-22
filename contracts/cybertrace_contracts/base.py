@@ -54,5 +54,6 @@ def check_cited(cited: Iterable[UUID], supplied: Iterable[UUID]) -> None:
 
 
 def check_span(text: str, start: int, end: int, expected: str) -> None:
-    if start >= end or text[start:end] != expected:
+    # Python shortens a slice that ends beyond the text, so check the end first.
+    if not start < end <= len(text) or text[start:end] != expected:
         raise ValueError("the span does not match the text")

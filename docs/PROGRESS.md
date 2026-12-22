@@ -8,7 +8,7 @@ Current step: 04, built. Steps 03 and 04 wait for review. Step 02 is clean after
 | 01 Repo skeleton and quality gate | Merged after review round 3 | `make check`: 68 tests, 162 database checks, lint, types, dependency audit, secret scan | See below |
 | 02 Migrations and login users | Reviewed, clean after round 4 | `make check`: 120 tests, 162 checks on the raw files and on both Alembic orders | See below |
 | 03 Revision 4 schema additions | Round 1 finding fixed, not re-reviewed | 71 SQL checks in `db/tests` on both Alembic orders, `tests/integration/test_revision_4.py`, and the 162 baseline checks on the upgraded databases | See below |
-| 04 Contracts and sample data | Built, not reviewed | `tests/contract`, `tests/integration/test_contract_names.py` | See below |
+| 04 Contracts and sample data | Round 1 findings fixed, not re-reviewed | `tests/contract`, `tests/integration/test_contract_names.py` | See below |
 
 ## Step 01
 

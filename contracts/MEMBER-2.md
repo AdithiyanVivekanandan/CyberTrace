@@ -22,7 +22,7 @@ Write `def analyse_document(request: DocumentRequest) -> DocumentResult`.
 | `polarity` | `affirmed`, `negated`, `hypothetical` or `example` |
 | `speaker_role` | Usually `unknown` in a document |
 
-**Refused:** a span that does not match the text, or a span on another page.
+**Refused:** a span that does not match the text, a span on another page, or a value that cannot be of its type, such as an `email` without `@`. Label a disguised value like "ravi at example" as `other`.
 
 **Check your output**
 
