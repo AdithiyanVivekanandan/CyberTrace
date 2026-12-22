@@ -213,12 +213,14 @@ def test_errors_do_not_contain_parameter_values(cases: PostgresServer) -> None:
             with pytest.raises(DBAPIError) as caught:
                 async with user_transaction(engine, ANN) as connection:
                     await connection.execute(
-                        text("SELECT 1/0 WHERE :value = 'planted-value'"),
+                        text("SELECT 1/0 WHERE :value <> ''"),
                         {"value": "planted-value"},
                     )
             return str(caught.value)
 
-    assert "{'value'" not in asyncio.run(run())
+    message = asyncio.run(run())
+    assert "division by zero" in message
+    assert "planted-value" not in message
 
 
 def test_each_process_gets_only_its_own_pools(migrated_server: PostgresServer) -> None:

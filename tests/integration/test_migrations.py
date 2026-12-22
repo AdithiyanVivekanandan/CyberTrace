@@ -1,6 +1,8 @@
 import hashlib
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 from alembic import command
@@ -127,3 +129,16 @@ def use_baseline(monkeypatch: pytest.MonkeyPatch, root: Path, content: bytes, di
     (folder / "002_case_db.sql").write_bytes(content)
     (root / "db" / "baseline.sha256").write_text(f"{digest}  db/baseline/002_case_db.sql\n")
     monkeypatch.setattr(baseline, "ROOT", root)
+
+
+def test_simultaneous_migrations_take_turns(server: PostgresServer) -> None:
+    together = Barrier(3)
+
+    def run() -> None:
+        together.wait(timeout=10)
+        migrate(server.settings())
+
+    with ThreadPoolExecutor(max_workers=3) as threads:
+        for finished in [threads.submit(run) for _ in range(3)]:
+            finished.result(timeout=60)
+    assert recorded_versions(server, Database.CASE) == [("case_0001",)]

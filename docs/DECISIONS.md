@@ -2,6 +2,11 @@
 
 Newest first. One entry per decision: date, choice, reason, how to reverse it.
 
+- 2026-12-22: `ct_relay` exists in both databases, so a role alone does not keep a login in one database. Public connect rights are removed and each login may connect to its own database only.
+- 2026-12-22: Database access is async (SQLAlchemy with psycopg), because requests are cancelled and workers send heartbeats while an agent runs. Open case_db transactions only through `cybertrace/db/transactions.py`.
+- 2026-12-22: Migrations run as the superuser, as the baseline SQL says, not as owner roles as design 02 says. This keeps the result identical to the tested files.
+- 2026-12-22: Settings hold one password per login plus a host and port per database, instead of one URL per role, so each password is stored once.
+- 2026-12-22: Timeouts are set on the logins, because settings of a group role do not reach its members.
 - 2026-12-22: Logs use an allowlist: `LogEvent` names, UUID objects in `*_id`, digests in `*_sha256`, and a few number fields. Free text cannot be checked for secrets. Third-party log messages are dropped, leaving their source. To allow a new field, extend `cybertrace/core/logging.py`.
 - 2026-12-22: PostgreSQL logs omit parameter values and all ordinary errors and warnings, because they can hold message text. The application must record the error type or SQLSTATE instead. To reverse it, edit `command` in `compose.yaml`.
 - 2026-12-22: CI runs `make check` with the same throwaway PostgreSQL container as a laptop, not a separate CI service. To reverse it, edit `.github/workflows/check.yml`.

@@ -1,11 +1,12 @@
 # Progress
 
-Current step: 01, round 1 and 2 findings fixed, waiting for re-review. Next: 02. Update this file at the end of every step.
+Current step: 02, built and waiting for review. Next: 03. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
 | Baseline database (revision 3) | Tested | 162 checks, `bash scripts/db_check.sh` | App-level tests IT1 to IT17 not run yet |
-| 01 Repo skeleton and quality gate | Round 1 and 2 findings fixed, not re-reviewed | `make check`: 68 tests, 162 database checks, lint, types, dependency audit, secret scan | See below |
+| 01 Repo skeleton and quality gate | Merged after review round 3 | `make check`: 68 tests, 162 database checks, lint, types, dependency audit, secret scan | See below |
+| 02 Migrations and login users | Built, not reviewed | `make check`: 103 tests, 162 checks on the raw files and on both Alembic orders | See below |
 
 ## Step 01
 
@@ -22,3 +23,22 @@ Not tested
 - The test server is used only as superuser, so nothing here proves isolation. Runtime logins arrive in step 02.
 - A log handler that a library adds after `configure_logging()` still writes raw text. Step 05 must check this for uvicorn.
 - PostgreSQL still logs FATAL messages, such as a failed login with its user name.
+
+## Step 02
+
+Tested
+- Both trees build the same databases as the raw files, in either order (full dump comparison), and the 162 checks pass on both.
+- Running again, rebuilding one database on a server that already has the roles, and simultaneous runs all work.
+- A failed baseline leaves no schema and no version. An interrupted run is refused with instructions.
+- Every runtime login has one direct role, one database, no powerful attribute, and its timeouts. `make logins` prints the table.
+- IT13: 720 mixed requests for two users and two cases, 20 at a time, through a pool of two, with errors, cancellations and requests without context. Breaking the transaction helper by hand made it fail.
+- By hand in a fresh clone: `make up`, `make migrate` twice, a password rotation, and no password in PostgreSQL's log.
+
+Not tested
+- The two databases on two different servers.
+- Requests through FastAPI. IT13 uses the pool and helpers directly until step 05.
+- CI has never run.
+
+Limits
+- Any login can still connect to the empty `postgres` database. It holds no case data.
+- Removing a login from `cybertrace/db/logins.py` does not delete it from an existing server.

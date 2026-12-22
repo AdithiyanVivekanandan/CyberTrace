@@ -10,6 +10,7 @@ from psycopg import sql
 
 from cybertrace.core.config import DatabaseSettings, SettingsError
 from cybertrace.core.logging import LogEvent, configure_logging
+from cybertrace.db.alembic_env import MIGRATION_LOCK
 from cybertrace.db.baseline import ROOT
 from cybertrace.db.bootstrap import set_up_logins
 from cybertrace.db.errors import MigrationError
@@ -69,12 +70,15 @@ def upgrade(settings: DatabaseSettings, database: Database) -> None:
 
 def migrate(settings: DatabaseSettings) -> None:
     passwords = settings.passwords([login.password_setting for login in LOGINS])
-    for database in Database:
-        create_database(settings, database)
-        upgrade(settings, database)
-        with connect(settings, database, database) as connection:
-            set_up_logins(connection, database, passwords)
-        logger.info(READY[database])
+    # Roles belong to the whole server, so simultaneous runs take turns. Closing releases the lock.
+    with connect(settings, Database.EVIDENCE, "postgres") as lock:
+        lock.execute("SELECT pg_advisory_lock(%s)", (MIGRATION_LOCK,))
+        for database in Database:
+            create_database(settings, database)
+            upgrade(settings, database)
+            with connect(settings, database, database) as connection:
+                set_up_logins(connection, database, passwords)
+            logger.info(READY[database])
 
 
 def main() -> None:
