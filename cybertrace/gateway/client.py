@@ -6,7 +6,7 @@ from typing import Protocol, Self
 import httpx
 from pydantic import BaseModel, ValidationError
 
-from cybertrace.gateway.model import create_http_client
+from cybertrace.core.http import create_http_client
 from cybertrace.gateway.schemas import (
     GatewayError,
     GatewayFailure,

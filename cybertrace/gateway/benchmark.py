@@ -21,8 +21,9 @@ from cybertrace_contracts.registry import load_fixtures
 from pydantic import BaseModel, ConfigDict
 
 from cybertrace.core.config import GatewaySettings, SettingsError
+from cybertrace.core.http import create_http_client
 from cybertrace.gateway.client import InvalidOutputError, ask
-from cybertrace.gateway.model import ModelServer, create_http_client
+from cybertrace.gateway.model import ModelServer
 from cybertrace.gateway.queue import CallQueue
 from cybertrace.gateway.schemas import CaseRules, GatewayError, Message, ModelCall
 from cybertrace.gateway.service import Gateway

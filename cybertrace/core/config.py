@@ -1,4 +1,5 @@
 from ipaddress import ip_address
+from pathlib import Path
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
 
@@ -90,6 +91,15 @@ class GatewaySettings(EnvironmentSettings):
     external_model_api_key: SecretStr | None = None
     gateway_host: str = "127.0.0.1"
     gateway_port: int = Field(default=8002, ge=0, le=65535)
+
+
+class CaptureSettings(EnvironmentSettings):
+    """secrets_dir holds one file per provider secret, as Docker secrets do."""
+
+    capture_host: str = "127.0.0.1"
+    capture_port: int = Field(default=8003, ge=0, le=65535)
+    secrets_dir: Path = Path("/run/secrets")
+    telegram_api_url: HttpUrl = "https://api.telegram.org"
 
 
 class DatabaseSettings(EnvironmentSettings):

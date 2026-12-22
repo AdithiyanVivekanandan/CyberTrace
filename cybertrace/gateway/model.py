@@ -23,11 +23,6 @@ class Completion(BaseModel):
     choices: Annotated[list[Choice], Field(min_length=1)]
 
 
-def create_http_client() -> httpx.AsyncClient:
-    """Ignores proxy variables and redirects, so case text goes only to the configured address."""
-    return httpx.AsyncClient(trust_env=False, follow_redirects=False)
-
-
 class ModelServer:
     def __init__(
         self, http: httpx.AsyncClient, url: str, name: str, api_key: SecretStr | None

@@ -12,7 +12,8 @@ from starlette.routing import Route
 
 from cybertrace.core.bodies import BodyTooLargeError, read_body
 from cybertrace.core.config import GatewaySettings
-from cybertrace.gateway.model import ModelServer, create_http_client
+from cybertrace.core.http import create_http_client
+from cybertrace.gateway.model import ModelServer
 from cybertrace.gateway.queue import CallQueue
 from cybertrace.gateway.schemas import Failure, GatewayError, GatewayFailure, ModelAnswer, ModelCall
 from cybertrace.gateway.service import Gateway
