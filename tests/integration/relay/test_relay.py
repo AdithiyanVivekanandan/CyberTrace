@@ -349,7 +349,8 @@ def test_relays_take_turns_in_one_conversation(scene: Scene) -> None:
     changed = edit(scene, "m1")
     with scene.case_db() as admin, scene.case_db() as observer, ThreadPoolExecutor(2) as pool:
         with admin.transaction():
-            admin.execute("LOCK TABLE work.jobs")
+            # Reads work. The first relay stops after it looked for newer edits.
+            admin.execute("LOCK TABLE chat.accounts IN SHARE MODE")
             one = pool.submit(relay_all, scene.server)
             wait_until(lambda: waiting(observer) == 1)
             original = add_event(scene, message_ref="m1")
