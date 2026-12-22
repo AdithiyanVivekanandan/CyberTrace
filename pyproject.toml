@@ -9,6 +9,8 @@ dependencies = [
     "cybertrace-contracts",
     "fastapi>=0.115,<1",
     "httpx>=0.28,<1",
+    "langgraph>=1,<2",
+    "langgraph-checkpoint-postgres>=3,<4",
     "psycopg[binary]>=3.2,<4",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.7,<3",
