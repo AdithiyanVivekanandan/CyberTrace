@@ -13,6 +13,16 @@ mkdir "$work/files"
 git ls-files -z --cached --others --exclude-standard |
   while IFS= read -r -d '' path; do if [ -e "$path" ]; then printf '%s\0' "$path"; fi; done |
   tar --create --null --files-from=- | tar --extract --directory "$work/files"
-scan() { docker run --rm --network none -v "$1:/scan:ro" "$image" "$2" /scan --no-banner --redact --verbose --timeout 120; }
+docker image inspect "$image" >/dev/null 2>&1 || docker pull --quiet "$image" >/dev/null
+# gitleaks exits 0 when it cannot read git history or a file, and says so only in a warning.
+scan() {
+  if ! docker run --rm --network none -v "$1:/scan:ro" "$image" "$2" /scan \
+    --no-banner --no-color --log-level warn --redact --verbose --timeout 120 2>"$work/problems" || [ -s "$work/problems" ]; then
+    cat "$work/problems" >&2
+    echo "secret scan failed: $2" >&2
+    exit 1
+  fi
+  echo "no secrets found: $2"
+}
 scan "$work/files" dir
 scan "$PWD" git
