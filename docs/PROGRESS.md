@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 08. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
+Current step: 09. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -13,6 +13,7 @@ Current step: 08. Steps 02, 03 and 05 are clean. Step 04 waits for re-review aft
 | 06 Case and engagement APIs, mock server | Built, not reviewed | `tests/integration/api/test_access.py` and `test_cases.py`, `tests/contract/test_mock_api.py`, 6 SQL checks in `db/tests/unapproved_engagements_case.sql` | See below |
 | 07 Model gateway and Qwen benchmark | Built, not reviewed | `tests/gateway`, `docs/benchmarks/` | See below |
 | 08 Capture, simulated and Telegram connectors | Built, not reviewed. Telegram is not live yet | `tests/integration/capture`, `tests/unit/test_connectors.py`, 15 SQL checks in `db/tests/capture_functions_case.sql` and `number_edits_evidence.sql` | See below |
+| 09 Relay and evidence reader | Built, not reviewed | `tests/integration/relay`, 6 SQL checks in `db/tests/relay_case.sql` | See below |
 
 ## Step 01
 
@@ -165,3 +166,23 @@ Limits
 - Telegram keeps updates for 24 hours. If capture is down for longer, messages are lost.
 - For `too_large`, the size and digest cover only what was read before the limit (`detail.truncated`).
 - Two polling processes for one bot disturb each other: Telegram answers 409 to one of them. Nothing is stored twice.
+
+## Step 09
+
+`make relay` copies captured events to case_db. More than one may run. `EvidenceReader.read_texts` is how workers get text.
+
+Tested
+- IT4 with a real relay process killed by SIGKILL on both sides of the gap: before case_db commits, and after it but before the outbox knows. Both times a new process leaves exactly one inbox row, turn, job, audit entry and live update.
+- Two relays on 60 events, and two relays that hold the same event because the first lost its lease. No duplicates.
+- Every row of the routing table, with the exact jobs. A test fails if a row is added without one.
+- Edits of the latest and of older messages, an original that arrives after its edit, and deletions with open drafts and findings.
+- An event that is refused by the database, or that has no routing row, stays queued with its error code while the events around it go through.
+- The sweep queues events that are marked as delivered, or have no outbox row, but are not in case_db.
+- A text changed in evidence_db together with its digest, or a digest changed in case_db: nothing is returned, custody says `mismatch`, and the case gets an alert. Reading an event of another case is recorded as `denied`.
+
+Not tested
+- Sweeping a very large evidence_db. The sweep reads all event IDs each minute, a thousand at a time.
+
+Limits
+- An event that can never be relayed is tried again every five minutes. The case gets an alert every 15 minutes until someone looks.
+- Findings that are committed after their message was deleted must be flagged by the commit step (step 11).

@@ -2,6 +2,13 @@
 
 Newest first. One entry per decision: date, choice, reason, how to reverse it.
 
+- 2026-12-23: One message starts at most one job. The baseline routing table lists `run` for both conversation and extraction, but 02 section 7 says the conversation job extracts first. The relay creates an extraction job only when no reply may be written: paused, manual, expired, held, outdated, or not the latest message.
+- 2026-12-23: The routing table (`case_0006`) got rows for simulated edits and deletions and for documents, and a column with the job type. The baseline had none of them, so a simulated edit could not be relayed.
+- 2026-12-23: "The latest turn" is judged by `capture_seq`, not by the order of arrival in case_db, and edits of other messages do not count as something new.
+- 2026-12-23: The outbox state `failed` is not used. A failed event waits longer each time, up to five minutes, and is never given up. An alert appears after five minutes.
+- 2026-12-23: The turn of our own message comes from `outbound_intent`. Its dispatch says whether it was sent. `outbound_result` adds no second turn.
+- 2026-12-23: Findings of a deleted message get `source_deleted_at` and keep their review state. A deleted message is still evidence.
+- 2026-12-23: The evidence reader compares the text with the digest that case_db stored on arrival. Changing text and digest in evidence_db together is therefore noticed.
 - 2026-12-23: Capture reads and moves the poll cursor through two definer functions (`case_0005`). 02 section 5 says capture writes `channel`, but the baseline gave its role no access. It still cannot read any table.
 - 2026-12-23: A poll cursor older than six days is ignored. Telegram restarts its update numbers at random after a week without updates, and an old, higher cursor would silently drop new messages.
 - 2026-12-23: A thread whose route ended is recorded as `route_revoked`, and one that never had a route as `unrouted_thread`. `control.thread_had_route` tells them apart. A disconnected connection counts as `route_revoked`.
