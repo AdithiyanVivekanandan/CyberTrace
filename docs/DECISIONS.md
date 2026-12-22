@@ -2,6 +2,10 @@
 
 Newest first. One entry per decision: date, choice, reason, how to reverse it.
 
+- 2026-12-23: The model gateway is one shared process (`python -m cybertrace.gateway`), because workers run as several processes and the limit must hold for all of them.
+- 2026-12-23: Low-priority calls gain one priority level for every 30 seconds of waiting. A full queue drops the least urgent waiting call to make room for a reply; the job behind it retries.
+- 2026-12-23: An external model needs a simulated case **and** the tenant's permission, as 02 section 7 says. The database rule is looser (either one is enough) and stays as a second barrier.
+- 2026-12-23: The caller checks the answer and asks for the one repair (`cybertrace.gateway.client.ask`), so an agent may use its own answer shape and more checks than JSON Schema can express.
 - 2026-12-23: **Baseline rule corrected** in `case_0004`. The baseline demanded an approver on every engagement that is not PENDING, so a PENDING one could not end: withdrawing consent and terminating failed with 23514, and one expired PENDING engagement made `control.expire_engagements()` fail for every case. 01 section 11 allows these changes. TERMINATED and EXPIRED no longer need an approver; every running mode still does. To reverse: a new migration with the old rule.
 - 2026-12-23: A simulation case uses only simulated connections and a live case never does. A simulation case may use an external model, so a real conversation must not end up in one.
 - 2026-12-23: An unknown case and a case of somebody else give the same answer: 404 for reads and 403 `NOT_A_MEMBER` for writes (01 section 14). For writes this follows the general rule, without saying which of the two it is.

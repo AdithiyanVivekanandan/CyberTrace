@@ -1,9 +1,6 @@
 """A real API process in a thread, against a real database and the real runtime logins."""
 
 import asyncio
-import socket
-import threading
-import time
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from uuid import UUID, uuid4
@@ -11,7 +8,6 @@ from uuid import UUID, uuid4
 import httpx
 import psycopg
 import pytest
-import uvicorn
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import text
@@ -23,6 +19,7 @@ from cybertrace.core.passwords import hash_password
 from cybertrace.db.idempotency import Reply, run_once
 from cybertrace.db.logins import Database
 from tests.conftest import PostgresServer
+from tests.serving import serve
 
 ORIGIN = "https://ui.example"
 PASSWORD = "correct horse battery"  # noqa: S105 - a fake password for the test user
@@ -157,18 +154,8 @@ def api_app(migrated_server: PostgresServer) -> FastAPI:
 
 @pytest.fixture(scope="session")
 def api_url(api_app: FastAPI) -> Iterator[str]:
-    with socket.create_server(("127.0.0.1", 0)) as listener:
-        server = uvicorn.Server(uvicorn.Config(api_app, log_config=None, access_log=False))
-        thread = threading.Thread(target=server.run, args=([listener],))
-        thread.start()
-        deadline = time.monotonic() + 20
-        while not server.started and thread.is_alive() and time.monotonic() < deadline:
-            time.sleep(0.02)
-        assert server.started
-        yield f"http://127.0.0.1:{listener.getsockname()[1]}"
-        server.should_exit = True
-        thread.join(timeout=20)
-        assert not thread.is_alive()
+    with serve(api_app) as url:
+        yield url
 
 
 @pytest.fixture

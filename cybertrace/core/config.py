@@ -1,6 +1,8 @@
+from ipaddress import ip_address
 from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 
-from pydantic import BeforeValidator, Field, SecretStr, ValidationError
+from pydantic import AfterValidator, BeforeValidator, Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 ENV_PREFIX = "CYBERTRACE_"
@@ -53,6 +55,41 @@ class ApiSettings(EnvironmentSettings):
     allowed_origins: Annotated[list[Origin], NoDecode, BeforeValidator(split_list)]
     api_host: str = "127.0.0.1"
     api_port: int = Field(default=8000, ge=0, le=65535)
+
+
+def is_local_host(host: str) -> bool:
+    """This machine, a private network, or a container name."""
+    try:
+        return ip_address(host).is_private
+    except ValueError:
+        return bool(host) and "." not in host
+
+
+def local_url(value: str) -> str:
+    if not is_local_host(urlsplit(value).hostname or ""):
+        raise ValueError("the local model must be on this machine or a private network")
+    return value
+
+
+HttpUrl = Annotated[str, Field(pattern=r"^https?://[^\s?#@]+$")]
+
+
+class GatewaySettings(EnvironmentSettings):
+    """The model server speaks the OpenAI protocol: Ollama, vLLM and others.
+
+    The external model is used only if its address and name are both set, and the case allows it.
+    """
+
+    model_url: Annotated[HttpUrl, AfterValidator(local_url)] = "http://127.0.0.1:11434/v1"
+    model_name: str = "qwen3.5:4b"
+    model_api_key: SecretStr | None = None
+    model_calls_in_flight: int = Field(default=2, ge=1, le=64)
+    model_queue_size: int = Field(default=50, ge=1, le=1_000)
+    external_model_url: HttpUrl | None = None
+    external_model_name: str | None = None
+    external_model_api_key: SecretStr | None = None
+    gateway_host: str = "127.0.0.1"
+    gateway_port: int = Field(default=8002, ge=0, le=65535)
 
 
 class DatabaseSettings(EnvironmentSettings):

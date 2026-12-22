@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 06. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
+Current step: 07. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -11,6 +11,7 @@ Current step: 06. Steps 02, 03 and 05 are clean. Step 04 waits for re-review aft
 | 04 Contracts and sample data | Round 1 and 2 findings fixed, not re-reviewed | `tests/contract`, `tests/integration/test_contract_names.py` | See below |
 | 05 API core, login and errors | Reviewed, clean after round 2 | `tests/integration/api`, 11 SQL checks in `db/tests/login_attempts_case.sql` | See below |
 | 06 Case and engagement APIs, mock server | Built, not reviewed | `tests/integration/api/test_access.py` and `test_cases.py`, `tests/contract/test_mock_api.py`, 6 SQL checks in `db/tests/unapproved_engagements_case.sql` | See below |
+| 07 Model gateway and Qwen benchmark | Built, not reviewed | `tests/gateway`, `docs/benchmarks/` | See below |
 
 ## Step 01
 
@@ -118,3 +119,22 @@ Not tested
 - `POST /connections/{id}/verify` only sets the state to `PENDING_APPROVAL`. It asks no platform: the real check needs the connectors of step 08 and is run by an operator.
 - Member 4 has not tried the mock yet. The shapes it lists under `later` may change when those steps are built.
 - Closing a case and removing a member have no endpoint, because 01 section 14 lists none.
+
+## Step 07
+
+Run it with `make gateway`, after starting a model server. For Ollama set `OLLAMA_NUM_PARALLEL` to at least the number of calls in flight, and `OLLAMA_CONTEXT_LENGTH` (default 4096): Ollama shortens a longer prompt without an error. Measure with `make benchmark`.
+
+Tested, with the real gateway server, real HTTP and a fake model on another port
+- Queue full, timeout, model down, model refusing, garbage, an endless answer, a cut-off answer, and an answer that does not fit. One repair is tried, then nothing is returned.
+- A timed-out call and a caller that goes away both stop the model and free the slot, also when the slot was handed over at that very moment.
+- Replies go first, and a report still runs while replies keep coming. If the queue is full, a reply replaces the least urgent other call.
+- Three separate clients together never exceed the limit.
+- The external model receives nothing unless the case is simulated and its tenant allows it. The local address must be on this machine or a private network.
+- Logs hold no message or answer text.
+
+Measured on the development laptop (RTX 5050, 8 GB) with `qwen3.5:4b`: see `docs/benchmarks/`.
+
+Not tested
+- The benchmark on the demo machine, if that is another one. The fixtures hold only ten values, so the accuracy only compares models.
+- vLLM. The request uses fields that both servers document.
+- The very first model load after installing took 100 seconds here. Send one call before a demo.
