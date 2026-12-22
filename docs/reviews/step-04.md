@@ -15,3 +15,21 @@ Both reproduced first, and fixed in the commit "Refuse spans beyond the text and
 
 1. **Fixed.** `check_span` refuses an end beyond the text. The same mistake was possible for the pages of a document request, so those are checked too.
 2. **Fixed.** Each mention must have the loosest shape of its type. Extraction, collection and document analysis share the rule. Values of the right kind that cannot be normalized still pass, because step 11 keeps them for review.
+
+## Round 2
+
+Reviewed commit `9c5c2ff`.
+
+The original span and email regression tests pass, including the emoji offset case. Page ranges now also have an upper bound.
+
+**P1 — The web-address rule accepts email addresses and rejects valid IPv6 URLs.** At `contracts/cybertrace_contracts/text_rules.py:23`, WEB looks for a dot anywhere and permits an at-sign after it. Consequently `ravi.k@example.com` passes as either a URL or a profile URL, while `https://[2001:db8::1]/offer` fails as a URL. This can assign the wrong observation type or discard a valid source. Parse explicit web URLs by scheme and host, and validate scheme-less hostnames separately from email addresses. Preserve support for at-signs in URL paths.
+
+Added `test_dotted_email_cannot_be_a_web_address` and `test_url_accepts_an_ipv6_host`. On this commit `.venv/bin/pytest -q tests/contract/test_review_step04.py tests/contract/test_value_shapes.py --tb=line` ended with `3 failed, 51 passed in 0.24s`. All three failures were the new cases.
+
+Ran `UV_CACHE_DIR="$cache" UV_OFFLINE=true UV_LINK_MODE=copy make check` in an isolated checkout, with a writable uv cache. Pytest reported `9 failed, 287 passed, 70 errors` and Make exited with `make: *** [Makefile:8: check] Error 2`. Docker socket access and escalation were unavailable, so I could not independently confirm the live database counts or containerized secret scan. The dependency audit reported no known vulnerabilities.
+
+VERDICT: fix needed
+
+### Answer to round 2
+
+**P1, the web-address rule: fixed** in the commit "Tell web addresses and email addresses apart". Reproduced first: the reviewer's three cases failed. An address with a scheme now needs a host, which may be IPv6. An address without one must start with a host name, which cannot hold `@`. An `@` in the path is still accepted. `domain` uses the same host rule, because it accepted `shop..example`.

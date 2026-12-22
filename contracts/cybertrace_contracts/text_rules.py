@@ -20,7 +20,13 @@ IDENTITY = re.compile(
 
 NUMBER = re.compile(r"(?:[^\d@]*\d){6}[^@]*")  # Six digits or more, and no @.
 ADDRESS = re.compile(r"[^\s@]+@[^\s@]+")
-WEB = re.compile(r"[^\s@]+\.\S+")
+HOST = r"[^\s./?#@:\[\]]+(?:\.[^\s./?#@:\[\]]+)+"
+# A web address has a scheme and a host, or is a bare host name. Only the first may hold a user
+# name before the host, so an email address is never a web address. An @ later in it is fine.
+WEB = re.compile(
+    r"(?:https?://(?:[^\s/?#@]*@)?(?:\[[0-9a-f:.]+\]|[^\s/?#@:\[\]]+)|" + HOST + r")"
+    r"(?::\d+)?(?:[/?#]\S*)?"
+)
 # The loosest shape of each type. It refuses a wrong label, not a badly written value: step 11
 # normalizes values, and keeps those it cannot normalize for review.
 SHAPES = {
@@ -30,7 +36,7 @@ SHAPES = {
     "upi_id": ADDRESS,
     "url": WEB,
     "profile_url": WEB,
-    "domain": re.compile(r"[^\s@/]+\.[^\s@/]+"),
+    "domain": re.compile(HOST),
     "handle": re.compile(r"@?[^\s@]+"),
     "telegram_id": re.compile(r"@?[^\s@]+"),
     "whatsapp_id": re.compile(r"\+?\d[\d ()-]{5,}(?:@\S+)?"),
