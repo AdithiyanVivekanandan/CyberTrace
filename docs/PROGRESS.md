@@ -1,15 +1,15 @@
 # Progress
 
-Current step: 05, built. Steps 03, 04 and 05 wait for re-review after round 1. Step 02 is clean after round 4. Next: 06. Update this file at the end of every step.
+Current step: 05. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
 | Baseline database (revision 3) | Tested | 162 checks, `bash scripts/db_check.sh` | App-level tests IT1 to IT17 not run yet |
 | 01 Repo skeleton and quality gate | Merged after review round 3 | `make check`: 68 tests, 162 database checks, lint, types, dependency audit, secret scan | See below |
 | 02 Migrations and login users | Reviewed, clean after round 4 | `make check`: 120 tests, 162 checks on the raw files and on both Alembic orders | See below |
-| 03 Revision 4 schema additions | Round 1 finding fixed, not re-reviewed | 71 SQL checks in `db/tests` on both Alembic orders, `tests/integration/test_revision_4.py`, and the 162 baseline checks on the upgraded databases | See below |
-| 04 Contracts and sample data | Round 1 findings fixed, not re-reviewed | `tests/contract`, `tests/integration/test_contract_names.py` | See below |
-| 05 API core, login and errors | Round 1 finding fixed, not re-reviewed | `tests/integration/api`, 11 SQL checks in `db/tests/login_attempts_case.sql` | See below |
+| 03 Revision 4 schema additions | Reviewed, clean after round 2 | 71 SQL checks in `db/tests` on both Alembic orders, `tests/integration/test_revision_4.py`, and the 162 baseline checks on the upgraded databases | See below |
+| 04 Contracts and sample data | Round 1 and 2 findings fixed, not re-reviewed | `tests/contract`, `tests/integration/test_contract_names.py` | See below |
+| 05 API core, login and errors | Reviewed, clean after round 2 | `tests/integration/api`, 11 SQL checks in `db/tests/login_attempts_case.sql` | See below |
 
 ## Step 01
 
