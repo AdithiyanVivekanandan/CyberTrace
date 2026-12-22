@@ -3,10 +3,16 @@ import secrets
 import subprocess
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 import psycopg
 import pytest
+from pydantic import SecretStr
+
+from cybertrace.core.config import DatabaseSettings
+from cybertrace.db.logins import LOGINS
+from cybertrace.db.migrate import migrate
 
 START_TIMEOUT_SECONDS = 60
 
@@ -17,16 +23,30 @@ class PostgresServer:
 
     port: int
     superuser_password: str = field(repr=False)
+    container: str
 
-    def connect_as_superuser(self) -> psycopg.Connection:
+    def connect_as_superuser(self, database: str = "postgres") -> psycopg.Connection:
         return psycopg.connect(
             host="127.0.0.1",
             port=self.port,
             user="postgres",
             password=self.superuser_password,
-            dbname="postgres",
+            dbname=database,
             connect_timeout=5,
             autocommit=True,
+        )
+
+    def settings(self) -> DatabaseSettings:
+        passwords = {login.password_setting: SecretStr(f"fake-{login.name}") for login in LOGINS}
+        return DatabaseSettings.model_validate(
+            {
+                "POSTGRES_PASSWORD": self.superuser_password,
+                "evidence_db_host": "127.0.0.1",
+                "evidence_db_port": self.port,
+                "case_db_host": "127.0.0.1",
+                "case_db_port": self.port,
+                **passwords,
+            }
         )
 
 
@@ -52,9 +72,9 @@ def wait_until_ready(server: PostgresServer) -> None:
             return
 
 
-@pytest.fixture(scope="session")
-def postgres_server() -> Iterator[PostgresServer]:
-    """One fresh PostgreSQL 16 per test run, on a random localhost port, stored in memory."""
+@contextmanager
+def start_postgres() -> Iterator[PostgresServer]:
+    """Start a fresh PostgreSQL 16 on a random localhost port, stored in memory."""
     password = secrets.token_urlsafe(24)
     container = docker(
         "run",
@@ -69,8 +89,23 @@ def postgres_server() -> Iterator[PostgresServer]:
     )
     try:
         port = int(docker("port", container, "5432/tcp").rsplit(":", 1)[1])
-        server = PostgresServer(port, password)
+        server = PostgresServer(port, password, container)
         wait_until_ready(server)
         yield server
     finally:
         docker("rm", "--force", "--volumes", container)
+
+
+@pytest.fixture(scope="session")
+def postgres_server() -> Iterator[PostgresServer]:
+    """One empty server per test run. Tests must leave it empty."""
+    with start_postgres() as server:
+        yield server
+
+
+@pytest.fixture(scope="session")
+def migrated_server() -> Iterator[PostgresServer]:
+    """One server per test run with both databases and every login."""
+    with start_postgres() as server:
+        migrate(server.settings())
+        yield server

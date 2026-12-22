@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import ValidationError
+from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_PREFIX = "CYBERTRACE_"
@@ -10,24 +10,73 @@ class SettingsError(Exception):
     """Settings are missing or invalid. The message names settings, never values."""
 
 
-class Settings(BaseSettings):
+class EnvironmentSettings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix=ENV_PREFIX, env_ignore_empty=True, frozen=True, hide_input_in_errors=True
     )
 
+    @classmethod
+    def load(cls) -> Self:
+        """Read settings from environment variables. A blank value counts as missing."""
+        try:
+            # model_validate({}) still reads the environment, and type-checks without arguments.
+            return cls.model_validate({})
+        except ValidationError as error:
+            problems = [
+                f"{setting_name(str(item['loc'][0]))}: "
+                + ("missing" if item["type"] == "missing" else "invalid value")
+                for item in error.errors(include_input=False)
+            ]
+        raise SettingsError("Cannot start. " + "; ".join(problems))
+
+
+def setting_name(field: str) -> str:
+    """Environment variable of a field. Upper-case names are the variables Compose also reads."""
+    return field if field.isupper() else f"{ENV_PREFIX}{field.upper()}"
+
+
+class Settings(EnvironmentSettings):
     environment: Literal["dev", "demo"]
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
 
-def load_settings() -> Settings:
-    """Read settings from environment variables. A blank value counts as missing."""
-    try:
-        # model_validate({}) still reads the environment, and type-checks without arguments.
-        return Settings.model_validate({})
-    except ValidationError as error:
-        problems = [
-            f"{ENV_PREFIX}{str(item['loc'][0]).upper()}: "
-            + ("missing" if item["type"] == "missing" else "invalid value")
-            for item in error.errors(include_input=False)
-        ]
-    raise SettingsError("Cannot start. " + "; ".join(problems))
+class DatabaseSettings(EnvironmentSettings):
+    """Where the databases are, and passwords. Each process is given only its own passwords."""
+
+    evidence_db_host: str = "127.0.0.1"
+    evidence_db_port: int | None = None
+    case_db_host: str = "127.0.0.1"
+    case_db_port: int | None = None
+    postgres_port: int = Field(default=5432, validation_alias="POSTGRES_PORT")
+
+    postgres_password: SecretStr | None = Field(default=None, validation_alias="POSTGRES_PASSWORD")
+    evidence_api_password: SecretStr | None = None
+    evidence_capture_password: SecretStr | None = None
+    evidence_relay_password: SecretStr | None = None
+    evidence_worker_password: SecretStr | None = None
+    evidence_dispatcher_password: SecretStr | None = None
+    evidence_seal_password: SecretStr | None = None
+    case_api_password: SecretStr | None = None
+    case_capture_password: SecretStr | None = None
+    case_relay_password: SecretStr | None = None
+    case_worker_password: SecretStr | None = None
+    case_dispatcher_password: SecretStr | None = None
+    case_reconciler_password: SecretStr | None = None
+
+    def address(self, database: str) -> tuple[str, int]:
+        if database == "evidence_db":
+            return self.evidence_db_host, self.evidence_db_port or self.postgres_port
+        return self.case_db_host, self.case_db_port or self.postgres_port
+
+    def passwords(self, fields: list[str]) -> dict[str, str]:
+        """Return the named passwords, or fail naming every missing one."""
+        secrets: dict[str, SecretStr | None] = {name: getattr(self, name) for name in fields}
+        missing = [name for name, secret in secrets.items() if secret is None]
+        if missing:
+            names = "; ".join(f"{self.variable(name)}: missing" for name in missing)
+            raise SettingsError(f"Cannot start. {names}")
+        return {name: secret.get_secret_value() for name, secret in secrets.items() if secret}
+
+    @staticmethod
+    def variable(field: str) -> str:
+        return "POSTGRES_PASSWORD" if field == "postgres_password" else setting_name(field)
