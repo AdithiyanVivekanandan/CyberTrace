@@ -25,3 +25,30 @@ Round 1 · Reviewed commit `25f9516a8815ba9565d355ebdda5dfb9e09c774d`
 - The fresh-clone startup, 162 database checks and Docker-based secret scan remain independently unverified. Docker escalation is disabled in this workspace. CI execution and runtime role isolation were outside the evidence available for this round.
 
 VERDICT: fix needed
+
+## Round 2
+
+Reviewed commit `ec2d51c2c9bfd691363b468eaffa55908770044d`.
+
+| Severity | Location | Failing case and impact | Regression test | Smallest fix |
+| --- | --- | --- | --- | --- |
+| P0 | `cybertrace/core/logging.py:89` | Press Ctrl-C while handling an exception containing private text. Python's default exception hook prints the earlier exception and its value to stderr before printing the interrupt. An operator stopping a worker during error handling can expose the original message. | `test_interrupt_during_error_handling_omits_private_context` | Handle the interrupt with the sanitized hook or return quietly. Let the interpreter retain its normal interrupt exit status. |
+| P1 | `cybertrace/core/logging.py:35` | A timing measurement containing a non-finite float passes the numeric filter. The emitted line contains a bare `NaN` token, so a strict JSON consumer rejects the entire event. | `test_nonfinite_measurement_still_produces_valid_json` | Drop non-finite floats in the existing field filter and retain the event and its other fields. |
+| P2 | `cybertrace/core/logging.py:114` | A library logger configured at DEBUG emits both DEBUG and ERROR records after application startup selects ERROR. Propagated records go directly to the root handler, whose threshold defaults to NOTSET. | `test_configured_threshold_applies_to_an_existing_named_logger` | Set the safe handler's level to the configured level as well. |
+
+### Verification
+
+- Reran the existing tests for named handlers, uncaught thread exceptions, gate exit status, and the exact database summary. They passed. The wrapper now rejects both a short summary and a nonzero exit with a correct summary. The audit uses strict mode. The secret-scan tests reject a scanner warning or error even with exit status zero.
+- Inspected the PostgreSQL threshold change and both Compose privacy tests. Docker denied access to its socket during startup, so neither test reached its log assertions. The same restriction blocked the two PostgreSQL fixture tests, the 162-check run and the real secret scan. This workspace disables Docker escalation. Fresh-clone startup and CI execution remain independently unverified.
+- Ran `UV_CACHE_DIR=/tmp/cybertrace-review-uv UV_HTTP_RETRIES=0 PIP_AUDIT_CACHE_DIR=/tmp/cybertrace-review-audit make check`. Before adding the review tests, pytest ended with `2 failed, 57 passed, 2 errors in 1.43s`. All four were Docker setup failures. After adding the tests, the same command ended with `5 failed, 57 passed, 2 errors in 1.59s` and `make: *** [Makefile:8: check] Error 2`. The three additional failures were the assertions above. Lint, format, strict typing, frozen baseline checksums and the dependency audit passed on both runs.
+- Ran `.venv/bin/pytest -q tests/unit/test_review_step01.py --tb=line` to isolate the three new failures from Docker. The result was `3 failed, 3 passed in 0.27s`.
+
+VERDICT: fix needed
+
+### Builder's answers
+
+All three were reproduced first with the reviewer's tests, then fixed in the commit "Fix step 01 round 2 logging findings".
+
+- P0, Ctrl-C: an interrupt now goes through the same safe log event as any uncaught exception. The exit status is still 130.
+- P1, NaN: NaN and infinity are dropped and counted in `dropped_fields`; the rest of the event is kept.
+- P2, level: the safe handler now has the configured level too.

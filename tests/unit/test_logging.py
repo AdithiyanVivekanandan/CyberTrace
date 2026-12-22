@@ -55,6 +55,19 @@ def test_event_with_safe_fields_is_kept(stream: io.StringIO) -> None:
     assert line["attempt"] == 2
 
 
+@pytest.mark.parametrize(
+    ("value", "kept"),
+    [(1.5, True), (10**400, True), (float("inf"), False), (float("-inf"), False)],
+)
+def test_only_numbers_that_json_can_hold_are_kept(
+    stream: io.StringIO, value: float, kept: bool
+) -> None:
+    logging.getLogger("cybertrace.test").info(Event.JOB_DONE, extra={"duration_ms": value})
+    line = read(stream)
+    assert line["event"] == "job.done"
+    assert ("duration_ms" in line) is kept
+
+
 @pytest.mark.parametrize("secret", SENSITIVE)
 def test_secret_in_message_or_argument_is_removed(stream: io.StringIO, secret: str) -> None:
     logger = logging.getLogger("cybertrace.test")

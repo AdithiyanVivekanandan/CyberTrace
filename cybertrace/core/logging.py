@@ -5,6 +5,7 @@ Everything else is dropped, because free text cannot be checked for secrets or m
 
 import json
 import logging
+import math
 import re
 import sys
 import threading
@@ -33,7 +34,8 @@ class CoreEvent(LogEvent):
 def safe_value(name: str, value: object) -> str | int | float | None:
     """Return the value if this field may be logged, otherwise None."""
     if name in NUMBER_FIELDS and isinstance(value, int | float):
-        return value
+        # JSON has no NaN or infinity.
+        return None if isinstance(value, float) and not math.isfinite(value) else value
     if name.endswith("_id") and isinstance(value, UUID):
         return str(value)
     if name.endswith("_sha256") and isinstance(value, str) and DIGEST.fullmatch(value):
@@ -85,9 +87,6 @@ def log_uncaught(
     kind: type[BaseException], error: BaseException | None, trace: TracebackType | None
 ) -> None:
     error = error or BaseException()  # Python may omit it when memory is low.
-    if issubclass(kind, KeyboardInterrupt):
-        sys.__excepthook__(kind, error, trace)
-        return
     logging.getLogger(__name__).critical(
         CoreEvent.UNCAUGHT_EXCEPTION, exc_info=(kind, error, trace)
     )
@@ -113,6 +112,7 @@ def configure_logging(level: str, stream: TextIO | None = None) -> None:
     """
     handler = SafeStreamHandler(stream or sys.stdout)
     handler.setFormatter(JsonFormatter())
+    handler.setLevel(level)  # The root level alone does not limit records from named loggers.
     logging.basicConfig(level=level, handlers=[handler], force=True)
     remove_other_handlers()
     logging.captureWarnings(True)
