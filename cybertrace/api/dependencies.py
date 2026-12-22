@@ -1,11 +1,13 @@
 import hashlib
 from typing import Annotated
 
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Header, Query, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from cybertrace.core.errors import AppError
-from cybertrace.db.idempotency import RequestKey
+from cybertrace.core.paging import PageRequest
+from cybertrace.db.idempotency import Reply, RequestKey
 from cybertrace.db.logins import Database
 from cybertrace.domains.auth import service
 from cybertrace.domains.auth.service import Caller
@@ -49,3 +51,8 @@ async def request_key(
 
 
 IdempotencyKey = Annotated[RequestKey, Depends(request_key)]
+PageQuery = Annotated[PageRequest, Query()]
+
+
+def answer(reply: Reply) -> JSONResponse:
+    return JSONResponse(reply.body, reply.status)

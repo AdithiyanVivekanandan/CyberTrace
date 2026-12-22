@@ -79,7 +79,7 @@ def test_migrating_twice_and_rebuilding_one_database_work(server: PostgresServer
         connection.execute("DROP DATABASE case_db")
     migrate(settings)
     assert recorded_versions(server, Database.EVIDENCE) == [("evidence_0002",)]
-    assert recorded_versions(server, Database.CASE) == [("case_0003",)]
+    assert recorded_versions(server, Database.CASE) == [("case_0004",)]
 
 
 def test_failed_migration_leaves_no_schema_and_no_version(
@@ -97,7 +97,7 @@ def test_failed_migration_leaves_no_schema_and_no_version(
 
     monkeypatch.undo()
     upgrade(settings, Database.CASE)
-    assert recorded_versions(server, Database.CASE) == [("case_0003",)]
+    assert recorded_versions(server, Database.CASE) == [("case_0004",)]
 
 
 def test_interrupted_migration_is_refused_with_a_way_out(server: PostgresServer) -> None:
@@ -122,7 +122,7 @@ def test_revision_one_has_no_downgrade(server: PostgresServer) -> None:
     upgrade(settings, Database.CASE)
     with pytest.raises(MigrationError, match="no downgrade"):
         command.downgrade(alembic_config(settings, Database.CASE), "base")
-    assert recorded_versions(server, Database.CASE) == [("case_0003",)]
+    assert recorded_versions(server, Database.CASE) == [("case_0004",)]
 
 
 def use_baseline(monkeypatch: pytest.MonkeyPatch, root: Path, content: bytes, digest: str) -> None:
@@ -143,7 +143,7 @@ def test_simultaneous_migrations_take_turns(server: PostgresServer) -> None:
     with ThreadPoolExecutor(max_workers=3) as threads:
         for finished in [threads.submit(run) for _ in range(3)]:
             finished.result(timeout=60)
-    assert recorded_versions(server, Database.CASE) == [("case_0003",)]
+    assert recorded_versions(server, Database.CASE) == [("case_0004",)]
 
 
 def test_half_created_database_is_completed(server: PostgresServer) -> None:
@@ -155,7 +155,7 @@ def test_half_created_database_is_completed(server: PostgresServer) -> None:
             " WHERE datname IN ('evidence_db', 'case_db') AND entry.grantee = 0"
         ).fetchone()
     assert public == (0,)
-    assert recorded_versions(server, Database.CASE) == [("case_0003",)]
+    assert recorded_versions(server, Database.CASE) == [("case_0004",)]
 
 
 def test_held_lock_stops_a_migration_with_a_clear_message(

@@ -27,7 +27,7 @@ from tests.conftest import PostgresServer
 ORIGIN = "https://ui.example"
 PASSWORD = "correct horse battery"  # noqa: S105 - a fake password for the test user
 PASSWORD_HASH = hash_password(PASSWORD)
-test_routes = APIRouter()
+test_routes = APIRouter(include_in_schema=False)
 
 
 @test_routes.post("/test/cases/{case_ref}")

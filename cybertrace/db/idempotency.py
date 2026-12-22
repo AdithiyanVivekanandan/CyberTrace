@@ -3,9 +3,10 @@
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import Self
 from uuid import UUID
 
-from pydantic import JsonValue
+from pydantic import BaseModel, JsonValue
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -36,6 +37,10 @@ class RequestKey:
 class Reply:
     status: int
     body: JsonValue
+
+    @classmethod
+    def of(cls, status: int, model: BaseModel) -> Self:
+        return cls(status, model.model_dump(mode="json"))
 
 
 async def run_once(

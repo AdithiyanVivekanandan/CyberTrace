@@ -1,0 +1,144 @@
+"""Every endpoint, as every kind of caller. A new endpoint needs a row here."""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi import FastAPI
+from pydantic import JsonValue
+
+from tests.conftest import PostgresServer
+from tests.integration.api.conftest import Api
+from tests.integration.api.world import ACTORS, People, World, add_people, add_world, send
+
+PUBLIC = {("GET", "/health"), ("GET", "/ready"), ("POST", "/v1/auth/login")}
+CASE = "/v1/cases/{case_id}"
+SOON = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+
+
+@dataclass(frozen=True)
+class Row:
+    method: str
+    path: str
+    statuses: str  # One per actor, in the order of ACTORS.
+    body: JsonValue = None
+
+
+#                          lead mem view non  sup  dis  other
+ANYONE_READS = "200 200 200 200 200 401 200"
+MEMBERS_READ = "200 200 200 404 404 401 404"
+MEMBERS_CREATE = "201 201 403 403 403 401 403"
+MEMBERS_DO = "200 200 403 403 403 401 403"
+LEAD_CREATES = "201 403 403 403 403 401 403"
+LEAD_DOES = "200 403 403 403 403 401 403"
+ROWS = [
+    Row("POST", "/v1/auth/logout", "204 204 204 204 204 204 204"),
+    Row("GET", "/v1/me", ANYONE_READS),
+    Row("GET", "/v1/cases", ANYONE_READS),
+    Row(
+        "POST",
+        "/v1/cases",
+        "201 201 201 201 201 401 201",
+        {"case_ref": "NEW-{unique}", "title": "New"},
+    ),
+    Row("GET", CASE, MEMBERS_READ),
+    Row("POST", CASE + "/members", LEAD_CREATES, {"email": "{colleague}", "role": "viewer"}),
+    Row("GET", CASE + "/leads", MEMBERS_READ),
+    Row("POST", CASE + "/leads", MEMBERS_CREATE, {"kind": "phone", "value": "98765 43210"}),
+    Row("GET", CASE + "/participants", MEMBERS_READ),
+    Row(
+        "POST",
+        CASE + "/participants",
+        MEMBERS_CREATE,
+        {"label": "B", "consent_ref": "FORM-2", "consent_at": "2026-12-01T00:00:00Z"},
+    ),
+    Row(
+        "POST",
+        CASE + "/participants/{participant_id}/consent-revocations",
+        MEMBERS_DO,
+        {"reason": "asked to stop"},
+    ),
+    Row("GET", CASE + "/engagements", MEMBERS_READ),
+    Row(
+        "POST",
+        CASE + "/engagements",
+        MEMBERS_CREATE,
+        {
+            "participant_id": "{participant_id}",
+            "connection_id": "{connection_id}",
+            "objective": "test",
+            "expires_at": SOON,
+        },
+    ),
+    Row(
+        "POST",
+        CASE + "/engagements/{engagement_id}/commands",
+        LEAD_DOES,
+        {"command": "approve", "expected_epoch": 1},
+    ),
+    Row(
+        "POST",
+        CASE + "/engagements/{engagement_id}/routes",
+        MEMBERS_CREATE,
+        {"provider_thread_ref": "thread-a"},
+    ),
+    Row("GET", "/v1/connections", ANYONE_READS),
+    Row(
+        "POST",
+        "/v1/connections",
+        "403 403 403 403 201 401 201",
+        {
+            "provider": "simulated",
+            "label": "x",
+            "account_ref": "{unique}",
+            "receive_mode": "fixture",
+        },
+    ),
+    Row("POST", "/v1/connections/{connection_id}/verify", "403 403 403 403 200 401 404"),
+    Row("POST", "/v1/connections/{connection_id}/disconnect", "403 403 403 403 200 401 404"),
+]
+
+
+@pytest.fixture(scope="module")
+def people(api_url: str, migrated_server: PostgresServer) -> People:
+    api = Api(api_url, migrated_server)
+    try:
+        return add_people(api)
+    finally:
+        api.client.close()
+
+
+def fill(body: JsonValue, world: World, people: People) -> JsonValue:
+    if not isinstance(body, dict):
+        return body
+    names = {name: str(value) for name, value in vars(world).items()}
+    names |= {"colleague": people.users["non-member"].email, "unique": str(world.case_id)}
+    return {
+        field: value.format(**names) if isinstance(value, str) else value
+        for field, value in body.items()
+    }
+
+
+def test_every_endpoint_has_a_row(api_app: FastAPI) -> None:
+    operations = {
+        (method.upper(), path)
+        for path, item in api_app.openapi()["paths"].items()
+        for method in item
+    }
+    assert operations == PUBLIC | {(row.method, row.path) for row in ROWS}
+
+
+@pytest.mark.parametrize("actor", ACTORS)
+@pytest.mark.parametrize("row", ROWS, ids=lambda row: f"{row.method} {row.path}")
+def test_access(api: Api, people: People, row: Row, actor: str) -> None:
+    world = add_world(api, people)
+    token = people.tokens[actor]
+    if row.path.endswith("/logout"):
+        token = api.log_in(people.users[actor]) if actor != "disabled" else token
+    expected = int(row.statuses.split()[ACTORS.index(actor)])
+    response = send(api, token, row.method, world.path(row.path), fill(row.body, world, people))
+    assert response.status_code == expected, response.text
+    assert "planted_secret_name" not in response.text
+    if actor == "other-tenant" and row.method == "GET":
+        assert str(world.case_id) not in response.text
+        assert str(world.connection_id) not in response.text

@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 GATES := lint format types test frozen database database-migrated audit secrets
 .DEFAULT_GOAL := check
-.PHONY: check sync up down migrate logins api fmt $(GATES)
+.PHONY: check sync up down migrate logins api mock openapi fmt $(GATES)
 
 # Runs every gate, four at a time, reports all failures, and fails if any gate failed.
 check:
@@ -55,6 +55,14 @@ migrate: sync
 # Runs the API against the databases of `make up`.
 api: sync
 	uv run --no-sync --env-file .env python -m cybertrace.api
+
+# Runs the mock API for the frontend on port 8001. It needs no database.
+mock: sync
+	uv run --no-sync python -m cybertrace.mock
+
+# Writes openapi.json again after an API change. `make test` fails if it is out of date.
+openapi: sync
+	uv run --no-sync python -m cybertrace.api.openapi
 
 # Prints every runtime login with its roles, from a throwaway server, and checks them.
 logins: sync

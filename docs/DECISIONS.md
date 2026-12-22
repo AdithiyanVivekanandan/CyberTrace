@@ -2,6 +2,12 @@
 
 Newest first. One entry per decision: date, choice, reason, how to reverse it.
 
+- 2026-12-23: **Baseline rule corrected** in `case_0004`. The baseline demanded an approver on every engagement that is not PENDING, so a PENDING one could not end: withdrawing consent and terminating failed with 23514, and one expired PENDING engagement made `control.expire_engagements()` fail for every case. 01 section 11 allows these changes. TERMINATED and EXPIRED no longer need an approver; every running mode still does. To reverse: a new migration with the old rule.
+- 2026-12-23: A simulation case uses only simulated connections and a live case never does. A simulation case may use an external model, so a real conversation must not end up in one.
+- 2026-12-23: An unknown case and a case of somebody else give the same answer: 404 for reads and 403 `NOT_A_MEMBER` for writes (01 section 14). For writes this follows the general rule, without saying which of the two it is.
+- 2026-12-23: Engagement commands store their reply in `control.idempotency_keys` too. The database function answers a repeat with the current state, but the step asks for the first result.
+- 2026-12-23: Lists use `limit` (at most 100) and `offset`, and return `items` and `next_offset`.
+- 2026-12-23: A `secret_ref` must look like a name (`[a-z][a-z0-9_]*`), so a pasted token is refused and never stored.
 - 2026-12-23: Login limits are 10 attempts per email and 50 per address in 15 minutes, in the new table `control.login_attempts` (`case_0003`). The design asked for limits in PostgreSQL but had no table. Someone who knows an email can block its login for 15 minutes; that is the price of the limit.
 - 2026-12-23: Sessions end after 30 minutes without use, or 12 hours. The cookie is `__Host-session`, Secure, HttpOnly and SameSite=Strict. Bearer tokens are not accepted.
 - 2026-12-23: Every changing request needs an `Origin` header from `CYBERTRACE_ALLOWED_ORIGINS`, also from curl. A missing header is refused.

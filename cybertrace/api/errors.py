@@ -9,12 +9,13 @@ from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import JsonValue
-from sqlalchemy.exc import DataError, DBAPIError, OperationalError, SQLAlchemyError
+from sqlalchemy.exc import DataError, OperationalError, SQLAlchemyError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException
 
 from cybertrace.core.errors import AppError
 from cybertrace.core.logging import LogEvent
+from cybertrace.db.errors import sqlstate
 
 logger = logging.getLogger(__name__)
 READING = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -76,7 +77,7 @@ class ErrorEvent(LogEvent):
 
 
 def database_error(error: SQLAlchemyError, method: str) -> AppError:
-    state = getattr(error.orig, "sqlstate", None) if isinstance(error, DBAPIError) else None
+    state = sqlstate(error)
     if state == "42501" and method in READING:
         return AppError(*NOT_FOUND)
     if state in BY_SQLSTATE:

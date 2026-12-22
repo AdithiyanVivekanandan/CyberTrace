@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from cybertrace_contracts.api import ErrorResponse
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import SQLAlchemyError
@@ -13,6 +14,9 @@ from cybertrace.core.config import ApiSettings, DatabaseSettings
 from cybertrace.core.errors import AppError
 from cybertrace.db.engines import process_pools
 from cybertrace.domains.auth.router import router as auth_router
+from cybertrace.domains.cases.router import router as cases_router
+from cybertrace.domains.connections.router import router as connections_router
+from cybertrace.domains.engagements.router import router as engagements_router
 
 
 def create_app(settings: ApiSettings, databases: DatabaseSettings) -> FastAPI:
@@ -46,5 +50,10 @@ def create_app(settings: ApiSettings, databases: DatabaseSettings) -> FastAPI:
     )
     app.add_middleware(RequestMiddleware)
     app.include_router(health.router)
-    app.include_router(auth_router, prefix="/v1")
+    errors: dict[int | str, dict[str, object]] = {
+        422: {"model": ErrorResponse, "description": "Invalid values"},
+        "default": {"model": ErrorResponse, "description": "Every other error"},
+    }
+    for router in (auth_router, cases_router, engagements_router, connections_router):
+        app.include_router(router, prefix="/v1", responses=errors)
     return app

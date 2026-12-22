@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 05. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
+Current step: 06. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -10,6 +10,7 @@ Current step: 05. Steps 02, 03 and 05 are clean. Step 04 waits for re-review aft
 | 03 Revision 4 schema additions | Reviewed, clean after round 2 | 71 SQL checks in `db/tests` on both Alembic orders, `tests/integration/test_revision_4.py`, and the 162 baseline checks on the upgraded databases | See below |
 | 04 Contracts and sample data | Round 1 and 2 findings fixed, not re-reviewed | `tests/contract`, `tests/integration/test_contract_names.py` | See below |
 | 05 API core, login and errors | Reviewed, clean after round 2 | `tests/integration/api`, 11 SQL checks in `db/tests/login_attempts_case.sql` | See below |
+| 06 Case and engagement APIs, mock server | Built, not reviewed | `tests/integration/api/test_access.py` and `test_cases.py`, `tests/contract/test_mock_api.py`, 6 SQL checks in `db/tests/unapproved_engagements_case.sql` | See below |
 
 ## Step 01
 
@@ -100,3 +101,20 @@ Not tested
 - Running behind a proxy. Set `FORWARDED_ALLOW_IPS` there, or everyone shares one address limit.
 - No live update stream exists yet. A test stream shows that waiting holds no connection; the real one is step 17.
 - Old idempotency keys are never deleted.
+
+## Step 06
+
+Run the mock with `make mock` (port 8001, no database) and the real API with `make api`. After an API change run `make openapi`.
+
+Tested
+- Every endpoint as lead, member, viewer, non-member, supervisor, disabled user and a supervisor of another tenant. An endpoint without a row in the table fails the test.
+- One case from creation to consent withdrawal through the API, with its journal and live updates.
+- A wrong epoch gives 409. A repeated command returns the first result, even after the state moved on, and is refused once access is gone.
+- Two approvals at once apply once. A route cannot be added to an engagement that is ending at that moment.
+- IDs of another case do not exist. No connection answer contains a secret name or a provider error.
+- The mock answers for every endpoint in 01 section 14, every status and every error. `openapi.json` is current.
+
+Not tested
+- `POST /connections/{id}/verify` only sets the state to `PENDING_APPROVAL`. It asks no platform: the real check needs the connectors of step 08 and is run by an operator.
+- Member 4 has not tried the mock yet. The shapes it lists under `later` may change when those steps are built.
+- Closing a case and removing a member have no endpoint, because 01 section 14 lists none.
