@@ -2,6 +2,14 @@
 
 Newest first. One entry per decision: date, choice, reason, how to reverse it.
 
+- 2026-12-23: Capture reads and moves the poll cursor through two definer functions (`case_0005`). 02 section 5 says capture writes `channel`, but the baseline gave its role no access. It still cannot read any table.
+- 2026-12-23: A poll cursor older than six days is ignored. Telegram restarts its update numbers at random after a week without updates, and an old, higher cursor would silently drop new messages.
+- 2026-12-23: A thread whose route ended is recorded as `route_revoked`, and one that never had a route as `unrouted_thread`. `control.thread_had_route` tells them apart. A disconnected connection counts as `route_revoked`.
+- 2026-12-23: Capture may read `provider_message_ref` (`evidence_0003`), because it numbers the edits of a message. A Telegram edit is a new event of kind `message_edited`, with the revision after the highest one stored.
+- 2026-12-23: Only private Telegram chats are in scope. A group holds people who gave no consent.
+- 2026-12-23: A verified delivery that cannot be read gets 200 and a `malformed` rejection, because sending the same bytes again cannot help. A database failure gets 503, so the platform sends it again.
+- 2026-12-23: Provider secrets are files named `<secret_ref>_token` and `<secret_ref>_webhook` in `CYBERTRACE_SECRETS_DIR`. The database holds only the name.
+- 2026-12-23: `check-connection` proves the secret and the account, and sets CONNECTED. It never sets `verified_live_at`; only a round trip does.
 - 2026-12-23: The model gateway is one shared process (`python -m cybertrace.gateway`), because workers run as several processes and the limit must hold for all of them.
 - 2026-12-23: Low-priority calls gain one priority level for every 30 seconds of waiting. A full queue drops the least urgent waiting call to make room for a reply; the job behind it retries.
 - 2026-12-23: An external model needs a simulated case **and** the tenant's permission, as 02 section 7 says. The database rule is looser (either one is enough) and stays as a second barrier.

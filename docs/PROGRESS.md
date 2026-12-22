@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 07. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
+Current step: 08. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -12,6 +12,7 @@ Current step: 07. Steps 02, 03 and 05 are clean. Step 04 waits for re-review aft
 | 05 API core, login and errors | Reviewed, clean after round 2 | `tests/integration/api`, 11 SQL checks in `db/tests/login_attempts_case.sql` | See below |
 | 06 Case and engagement APIs, mock server | Built, not reviewed | `tests/integration/api/test_access.py` and `test_cases.py`, `tests/contract/test_mock_api.py`, 6 SQL checks in `db/tests/unapproved_engagements_case.sql` | See below |
 | 07 Model gateway and Qwen benchmark | Built, not reviewed | `tests/gateway`, `docs/benchmarks/` | See below |
+| 08 Capture, simulated and Telegram connectors | Built, not reviewed. Telegram is not live yet | `tests/integration/capture`, `tests/unit/test_connectors.py`, 15 SQL checks in `db/tests/capture_functions_case.sql` and `number_edits_evidence.sql` | See below |
 
 ## Step 01
 
@@ -138,3 +139,29 @@ Not tested
 - The benchmark on the demo machine, if that is another one. The fixtures hold only ten values, so the accuracy only compares models.
 - vLLM. The request uses fields that both servers document.
 - The very first model load after installing took 100 seconds here. Send one call before a demo.
+
+## Step 08
+
+`make capture` receives webhooks on port 8003. `python -m cybertrace.capture.poll <connection_id>` fetches Telegram updates when there is no public address. `python -m cybertrace.admin check-connection <connection_id>` asks the platform whose account a secret belongs to; `--webhook-url` also sets the webhook.
+
+Tested
+- The exact bytes, their digest, the event, its route and one outbox row are stored in one commit, and 200 is sent only after it.
+- IT5: redelivery, five deliveries at the same moment, updates out of order, edits, and the same key with other bytes. One event per provider key; a conflict is marked by `same_bytes`.
+- IT6: a mixed batch keeps only the elements in scope. No table holds the rest, or the raw wrapper; the wrapper's digest is kept.
+- A failure before each of 8 steps, and a lost database connection after each, answers 503 and stores nothing. The next delivery stores it once.
+- A real capture process killed with SIGKILL inside the evidence transaction loses and repeats nothing.
+- Polling: a failed commit confirms nothing, and a crash before the cursor moves repeats nothing.
+- Every rejection reason. A rejection holds a size and a digest, never text or the thread.
+- The capture logins cannot read message text, stored bytes or any table of case_db.
+- What each answer to a send means. A timeout or server error is `unknown`, never `failed`.
+
+Not tested
+- **The real Telegram.** All Telegram tests use a fake server written from the documentation. The connection counts as live only after a recorded round trip.
+- A public HTTPS address in front of capture.
+
+Limits
+- Photos, voice notes and files are not downloaded. The event is stored with the caption, or without text.
+- Only private chats are in scope. Bots are not told about deleted messages.
+- Telegram keeps updates for 24 hours. If capture is down for longer, messages are lost.
+- For `too_large`, the size and digest cover only what was read before the limit (`detail.truncated`).
+- Two polling processes for one bot disturb each other: Telegram answers 409 to one of them. Nothing is stored twice.
