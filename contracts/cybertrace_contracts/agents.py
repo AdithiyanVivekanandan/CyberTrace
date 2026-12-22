@@ -39,6 +39,7 @@ from cybertrace_contracts.names import (
     SpeakerRole,
     Strength,
 )
+from cybertrace_contracts.text_rules import check_shape
 
 
 class Request(Contract):
@@ -95,6 +96,11 @@ class Mention(Part):
     polarity: Polarity
     speaker_role: SpeakerRole
 
+    @model_validator(mode="after")
+    def check_type(self) -> Self:
+        check_shape(self.obs_type, self.raw_value)
+        return self
+
 
 class MentionsResult(Contract):
     """An empty list is a valid result."""
@@ -146,6 +152,12 @@ class DocumentRequest(TextRequest):
     """The text of a whole document. Pages say where each page starts and ends in it."""
 
     pages: Annotated[list[PageSpan], Field(min_length=1, max_length=500)]
+
+    @model_validator(mode="after")
+    def check_pages(self) -> Self:
+        if not all(page.start <= page.end <= len(self.text) for page in self.pages):
+            raise ValueError("a page ends outside the text")
+        return self
 
 
 class DocumentMention(Mention):

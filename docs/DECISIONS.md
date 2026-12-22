@@ -10,7 +10,7 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-22: The contracts are their own package, `contracts/cybertrace_contracts`, not `cybertrace/contracts/` as drawn in 02 section 3. Teammates can then install it without the backend.
 - 2026-12-22: Each agent has an `Exchange` model that holds its request and result. The rules that need both run there, so the backend, the command and the fixtures use the same check.
 - 2026-12-22: `error_response` has no `schema_version`, because 01 section 14 fixes its shape.
-- 2026-12-22: Extraction results are not refused for a badly formatted value. Step 11 keeps such values for review.
+- 2026-12-23: Extraction results are refused when a value cannot be of its type, such as an email without `@` (01 section 15). The shapes are loose on purpose: a value of the right kind that step 11 cannot normalize is still kept for review. A disguised value is labelled `other`. This replaces the choice of 2026-12-22 to refuse nothing.
 - 2026-12-22: A document in a simulated case uses provider `simulated` with kind `document_uploaded`, because provider `upload` cannot be labelled simulated.
 - 2026-12-22: Uploaded documents and approved web pages may name a case without a route (`events_routed_ck`, kinds `document_uploaded` and `page_snapshot`). Revision 3 required a route, but these belong to no conversation, so they could not be stored. Messages still need one.
 - 2026-12-22: Document findings reuse `intel.observations`. Their source carries `source_kind` and `page`. No separate table.

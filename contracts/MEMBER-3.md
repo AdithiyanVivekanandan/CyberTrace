@@ -18,7 +18,7 @@ Take mentions only from `text`, never from `context`. Do not fix or complete a v
 
 **A pattern** has `pattern`, a short `explanation`, and `source_turn_ids` from the request.
 
-**Refused:** a span that does not match, a turn ID you were not given, or an explanation that claims identity or ownership.
+**Refused:** a span that does not match, a value that cannot be of its type, a turn ID you were not given, or an explanation that claims identity or ownership. An `email` needs `@`, for example. Label a disguised value like "ravi at example" as `other`.
 
 You never fetch a page yourself. The backend fetches approved sources and gives you the text.
 

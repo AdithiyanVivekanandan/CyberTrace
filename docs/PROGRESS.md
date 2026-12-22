@@ -1,15 +1,15 @@
 # Progress
 
-Current step: 05, built. Steps 03, 04 and 05 wait for review. Next: 06. Step 02 waits for re-review after round 3. Update this file at the end of every step.
+Current step: 05, built. Steps 03, 04 and 05 wait for re-review after round 1. Step 02 is clean after round 4. Next: 06. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
 | Baseline database (revision 3) | Tested | 162 checks, `bash scripts/db_check.sh` | App-level tests IT1 to IT17 not run yet |
 | 01 Repo skeleton and quality gate | Merged after review round 3 | `make check`: 68 tests, 162 database checks, lint, types, dependency audit, secret scan | See below |
-| 02 Migrations and login users | Round 1 to 3 findings fixed, not re-reviewed | `make check`: 120 tests, 162 checks on the raw files and on both Alembic orders | See below |
-| 03 Revision 4 schema additions | Built, not reviewed | 71 SQL checks in `db/tests` on both Alembic orders, `tests/integration/test_revision_4.py`, and the 162 baseline checks on the upgraded databases | See below |
-| 04 Contracts and sample data | Built, not reviewed | `tests/contract`, `tests/integration/test_contract_names.py` | See below |
-| 05 API core, login and errors | Built, not reviewed | `tests/integration/api`, 11 SQL checks in `db/tests/login_attempts_case.sql` | See below |
+| 02 Migrations and login users | Reviewed, clean after round 4 | `make check`: 120 tests, 162 checks on the raw files and on both Alembic orders | See below |
+| 03 Revision 4 schema additions | Round 1 finding fixed, not re-reviewed | 71 SQL checks in `db/tests` on both Alembic orders, `tests/integration/test_revision_4.py`, and the 162 baseline checks on the upgraded databases | See below |
+| 04 Contracts and sample data | Round 1 findings fixed, not re-reviewed | `tests/contract`, `tests/integration/test_contract_names.py` | See below |
+| 05 API core, login and errors | Round 1 finding fixed, not re-reviewed | `tests/integration/api`, 11 SQL checks in `db/tests/login_attempts_case.sql` | See below |
 
 ## Step 01
 
@@ -89,7 +89,7 @@ Run it with `make up`, `make migrate` and `make api`. Create a login with `pytho
 Tested, against a real API server and the real runtime logins
 - Expired, idle, revoked and forged sessions, and a user disabled mid-session, are refused.
 - Unknown email, wrong password and disabled user give the same answer after one password check of the same cost. Sixteen guesses at once cannot pass the limit of ten.
-- Cross-site and missing origins are refused. CORS allows only the listed origins.
+- Cross-site and missing origins are refused. CORS allows only the listed origins, and a refused preflight has the same error shape as everything else.
 - The same idempotency key and request runs once, also for six requests at the same moment. Another request with that key gets 409. A command that crashes halfway leaves nothing and can be repeated.
 - Each SQLSTATE has one answer without SQL, table names or stack traces. A failed commit is never reported as success.
 - The real process logs no request text, and stops cleanly.

@@ -549,6 +549,123 @@
           "schema_version": "1"
         }
       }
+    },
+    {
+      "name": "phone number labelled as an email",
+      "reason": "the value cannot be of that type",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "event_id": "00000012-0000-4000-8000-000000000000",
+          "event_revision": 1,
+          "text": "Sir 😀 indha number ku call pannunga 98765 43210, UPI demo.seller@examplebank",
+          "text_sha256": "1271efea980e259d19b3c16e2c0a12f2e105380524976f7524902fa5a081fc8e",
+          "speaker_role": "participant",
+          "context": []
+        },
+        "result": {
+          "schema_version": "1",
+          "mentions": [
+            {
+              "obs_type": "email",
+              "raw_value": "98765 43210",
+              "start": 36,
+              "end": 47,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "obs_type": "upi_id",
+              "raw_value": "demo.seller@examplebank",
+              "start": 53,
+              "end": 76,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "UPI ID labelled as a phone number",
+      "reason": "the value cannot be of that type",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "event_id": "00000012-0000-4000-8000-000000000000",
+          "event_revision": 1,
+          "text": "Sir 😀 indha number ku call pannunga 98765 43210, UPI demo.seller@examplebank",
+          "text_sha256": "1271efea980e259d19b3c16e2c0a12f2e105380524976f7524902fa5a081fc8e",
+          "speaker_role": "participant",
+          "context": []
+        },
+        "result": {
+          "schema_version": "1",
+          "mentions": [
+            {
+              "obs_type": "phone",
+              "raw_value": "98765 43210",
+              "start": 36,
+              "end": 47,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "obs_type": "phone",
+              "raw_value": "demo.seller@examplebank",
+              "start": 53,
+              "end": 76,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "span that ends one after the text",
+      "reason": "the span does not match the text",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "event_id": "00000012-0000-4000-8000-000000000000",
+          "event_revision": 1,
+          "text": "Sir 😀 indha number ku call pannunga 98765 43210, UPI demo.seller@examplebank",
+          "text_sha256": "1271efea980e259d19b3c16e2c0a12f2e105380524976f7524902fa5a081fc8e",
+          "speaker_role": "participant",
+          "context": []
+        },
+        "result": {
+          "schema_version": "1",
+          "mentions": [
+            {
+              "obs_type": "phone",
+              "raw_value": "98765 43210",
+              "start": 36,
+              "end": 47,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "obs_type": "upi_id",
+              "raw_value": "demo.seller@examplebank",
+              "start": 53,
+              "end": 77,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            }
+          ]
+        }
+      }
     }
   ]
 }
