@@ -25,9 +25,10 @@ def run(database: Database) -> None:
     host, port = settings.address(database)
     password = settings.passwords(["postgres_password"])["postgres_password"]
     url = URL.create("postgresql+psycopg", "postgres", password, host, port, database)
-    engine = create_engine(
-        url, poolclass=NullPool, hide_parameters=True, connect_args={"connect_timeout": 5}
-    )
+    # On every connection, so a statement blocked by the running application, or a baseline file
+    # blocked by another session, fails and rolls back instead of waiting forever.
+    limits = {"connect_timeout": 5, "options": f"-c lock_timeout={LOCK_TIMEOUT_S}s"}
+    engine = create_engine(url, poolclass=NullPool, hide_parameters=True, connect_args=limits)
     with engine.connect() as connection:
         wait_for_turn(connection)
         context.configure(connection=connection, transaction_per_migration=True)
@@ -36,16 +37,8 @@ def run(database: Database) -> None:
 
 
 def wait_for_turn(connection: Connection) -> None:
-    """Take this database's migration lock. Closing the connection releases it.
-
-    The timeout stays for the migration itself, so a statement blocked by the running
-    application fails and rolls back instead of waiting forever.
-    """
+    """Take this database's migration lock. Closing the connection releases it."""
     try:
-        connection.execute(
-            text("SELECT set_config('lock_timeout', :limit, false)"),
-            {"limit": f"{LOCK_TIMEOUT_S}s"},
-        )
         connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK})
     except OperationalError as error:
         if isinstance(error.orig, LockNotAvailable):

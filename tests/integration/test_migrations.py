@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
 
+import psycopg
 import pytest
 from alembic import command
 
@@ -174,3 +175,19 @@ def test_held_lock_stops_a_migration_with_a_clear_message(
         with pytest.raises(MigrationError, match="Another migration has held the lock"):
             migrate(settings)
     migrate(settings)
+
+
+def test_baseline_blocked_by_another_session_gives_up(
+    server: PostgresServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("cybertrace.db.alembic_env.LOCK_TIMEOUT_S", 1)
+    settings = server.settings()
+    create_database(settings, Database.EVIDENCE)
+    with server.connect_as_superuser(Database.EVIDENCE) as other, other.transaction():
+        other.execute("SET LOCAL idle_in_transaction_session_timeout = '20s'")
+        other.execute("CREATE SCHEMA capture")
+        with pytest.raises(psycopg.errors.LockNotAvailable):
+            upgrade(settings, Database.EVIDENCE)
+        raise psycopg.Rollback
+    upgrade(settings, Database.EVIDENCE)
+    assert recorded_versions(server, Database.EVIDENCE) == [("evidence_0001",)]

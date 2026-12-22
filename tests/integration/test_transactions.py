@@ -230,9 +230,54 @@ def test_errors_keep_the_sqlstate_but_no_input(
 
     for helper in (True, False):
         error = asyncio.run(run(helper))
-        assert PLANTED not in "".join(traceback.format_exception(error))
+        assert_no_input(error)
         assert getattr(error.orig, "sqlstate", None) == sqlstate
         assert sqlstate in str(error)
+
+
+@pytest.mark.parametrize("value", [f"{PLANTED} \ud83d", f"{PLANTED} \x00"])
+def test_text_the_driver_cannot_send_stays_out_of_the_error(
+    cases: PostgresServer, value: str
+) -> None:
+    async def run() -> Exception:
+        async with pool(cases, "case_api") as engine:
+            with pytest.raises((UnicodeEncodeError, DBAPIError)) as caught:
+                async with user_transaction(engine, ANN) as connection:
+                    await connection.execute(text("SELECT CAST(:value AS text)"), {"value": value})
+            return caught.value
+
+    assert_no_input(asyncio.run(run()))
+
+
+def test_constraint_name_reaches_the_caller_without_the_row(cases: PostgresServer) -> None:
+    async def run() -> DBAPIError:
+        async with pool(cases, "case_api") as engine:
+            with pytest.raises(DBAPIError) as caught:
+                async with user_transaction(engine, ANN) as connection:
+                    await connection.execute(
+                        text("SELECT control.create_case(:case, :ref, :title, NULL, NULL, NULL)"),
+                        {"case": ANN_CASE, "ref": PLANTED, "title": PLANTED},
+                    )
+            return caught.value
+
+    error = asyncio.run(run())
+    assert isinstance(error.orig, psycopg.errors.UniqueViolation)
+    assert error.orig.diag.constraint_name == "cases_pkey"
+    assert_no_input(error)
+
+
+def assert_no_input(error: BaseException) -> None:
+    """Check the text, every attribute, and every chained error."""
+    assert PLANTED not in "".join(traceback.format_exception(error))
+    chain: BaseException | None = error
+    while chain:
+        assert PLANTED not in repr(vars(chain))
+        assert PLANTED not in repr(getattr(chain, "object", None))
+        if isinstance(chain, psycopg.Error):
+            fields = [name for name in dir(chain.diag) if not name.startswith("_")]
+            assert PLANTED not in repr([getattr(chain.diag, name) for name in fields])
+            assert chain.pgresult is None
+        chain = chain.__cause__ or chain.__context__
 
 
 def test_custom_sqlstate_reaches_the_caller(cases: PostgresServer) -> None:

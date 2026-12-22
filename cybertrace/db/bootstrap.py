@@ -10,12 +10,16 @@ from cybertrace.db.logins import LOGINS, Database, Login
 def set_up_logins(
     connection: psycopg.Connection, database: Database, passwords: dict[str, str]
 ) -> None:
-    """Create or correct every login of this database, in one transaction."""
+    """Create or correct every login of this database, in one transaction.
+
+    Nobody can use a new login before the access check has passed, because a failed check
+    rolls the login back.
+    """
     with connection.transaction():
         for login in LOGINS:
             if login.database is database:
                 set_up_login(connection, login, passwords[login.password_setting])
-        remove_other_logins(connection, database)
+        check_database_access(connection)
     # Losing the right to connect does not end a session that is already open.
     connection.execute(
         "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database()"
@@ -23,25 +27,34 @@ def set_up_logins(
     )
 
 
-def remove_other_logins(connection: psycopg.Connection, database: Database) -> None:
-    """Revoke direct grants of logins that belong elsewhere, then check that none can connect."""
-    others = [login.name for login in LOGINS if login.database is not database]
-    existing = "SELECT rolname FROM pg_roles WHERE rolname = ANY(%s)"
-    for (name,) in connection.execute(existing, (others,)).fetchall():
+def check_database_access(connection: psycopg.Connection) -> None:
+    """Check that no login on this server can connect to the other database.
+
+    Both databases are checked every time, because a new login can inherit an old grant on
+    either. Direct grants are revoked. Anything indirect needs a person to look at it.
+    """
+    rows = connection.execute(
+        "SELECT rolname, datname FROM pg_roles, pg_database"
+        " WHERE rolname = ANY(%s) AND datname = ANY(%s) ORDER BY 1",
+        ([login.name for login in LOGINS], list(Database)),
+    ).fetchall()
+    own = {login.name: login.database for login in LOGINS}
+    for name, database in rows:
+        if own[name] == database:
+            continue
         connection.execute(
             sql.SQL("REVOKE ALL ON DATABASE {} FROM {}").format(
                 sql.Identifier(database), sql.Identifier(name)
             )
         )
-    still_allowed = connection.execute(
-        existing + " AND has_database_privilege(oid, %s, 'CONNECT') ORDER BY 1",
-        (others, database),
-    ).fetchall()
-    if still_allowed:
-        raise LoginError(
-            f"{', '.join(name for (name,) in still_allowed)} can still connect to {database}, "
-            "through a group role or a grant made by another role. Revoke that and run again."
-        )
+        allowed = connection.execute(
+            "SELECT has_database_privilege(%s, %s, 'CONNECT')", (name, database)
+        ).fetchone()
+        if allowed != (False,):
+            raise LoginError(
+                f"{name} can still connect to {database}, through a group role or a grant made "
+                "by another role. Revoke that and run again."
+            )
 
 
 def set_up_login(connection: psycopg.Connection, login: Login, password: str) -> None:

@@ -38,6 +38,7 @@ def connect(settings: DatabaseSettings, database: Database, name: str) -> psycop
             password=settings.passwords(["postgres_password"])["postgres_password"],
             dbname=name,
             connect_timeout=5,
+            options=f"-c lock_timeout={LOCK_TIMEOUT_S}s",
             autocommit=True,
         )
     except psycopg.OperationalError as error:
@@ -95,6 +96,8 @@ def migrate(settings: DatabaseSettings) -> None:
         for database in Database:
             create_database(settings, database)
             upgrade(settings, database)
+        # Both databases must be closed to the public before access to them can be checked.
+        for database in Database:
             with connect(settings, database, database) as connection:
                 set_up_logins(connection, database, passwords)
             logger.info(READY[database])

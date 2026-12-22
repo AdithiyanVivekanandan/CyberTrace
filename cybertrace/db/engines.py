@@ -1,4 +1,5 @@
 import psycopg
+from psycopg.pq import DiagnosticField
 from sqlalchemy import URL, event
 from sqlalchemy.engine import ExceptionContext
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -28,18 +29,29 @@ def create_pool(login: Login, settings: DatabaseSettings) -> AsyncEngine:
 
 
 def remove_error_text(context: ExceptionContext) -> None:
-    """Replace the text of a failed statement's error, which can quote the input it rejected.
+    """Remove everything from a failed statement's error that can quote the input it rejected.
 
-    The exception types, the SQLSTATE and the constraint name stay available to callers.
+    The original error is cleaned in place, because the raised one stays chained to it. The
+    exception types, the SQLSTATE and the constraint name stay available to callers.
     """
     original = context.original_exception
     details = [type(original).__name__]
     if isinstance(original, psycopg.Error):
-        details += [original.sqlstate or "", original.diag.constraint_name or ""]
-    safe_text = " ".join(filter(None, details))
+        kept = {
+            DiagnosticField.SQLSTATE: original.sqlstate,
+            DiagnosticField.CONSTRAINT_NAME: original.diag.constraint_name,
+        }
+        details += [value for value in kept.values() if value]
+        # psycopg has no public way to drop the server's message. The tests check every field.
+        original._info = {field: value.encode() for field, value in kept.items() if value}
+        original._pgconn = None
+    if isinstance(original, UnicodeEncodeError):
+        original.object = ""
+    safe_text = " ".join(details)
     original.args = (safe_text,)
     if context.sqlalchemy_exception:
         context.sqlalchemy_exception.args = (safe_text,)
+        context.sqlalchemy_exception.params = None
 
 
 def process_pools(process: str, settings: DatabaseSettings) -> dict[Database, AsyncEngine]:

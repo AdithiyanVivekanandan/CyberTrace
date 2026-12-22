@@ -30,3 +30,34 @@ All five were reproduced first: four with the reviewer's tests, the lock deadlin
 - P1, error text: fixed at the pool instead of the transaction helper, so it also covers evidence_db and any statement outside the helpers. The wrapper and the original exception keep their type, SQLSTATE and constraint name, and lose their text. The traceback is therefore safe too.
 - P2, template: added to both trees. A generated revision refuses to run until its SQL is written.
 - P2, lock deadline: 60 seconds on both locks, with a message for the operator. It also limits statements blocked by the running application.
+
+## Round 2
+
+Reviewed commit `8b39e36b3577723067240ec05ea69bfa7488854e`.
+
+| Severity | Location | Failing case and impact | Regression test | Smallest fix |
+| --- | --- | --- | --- | --- |
+| P0 | `cybertrace/db/bootstrap.py:29`, `cybertrace/db/migrate.py:95` | A restored evidence database can already grant CONNECT to the shared relay group before the case logins exist. The evidence access check examines only existing logins. Bootstrap subsequently creates the case relay and grants it group membership, which also gives it effective CONNECT on the evidence database. The migration can report success with the two relay identities no longer isolated. | `test_new_case_logins_are_checked_against_existing_evidence_grants` inspects catalog privileges on a disposable server. Source inspection finding. Docker blocked the assertion. | Check effective access on both databases after group membership is established and before newly created logins can authenticate. One option is to stage new roles as NOLOGIN and enable them after validation. |
+| P1 | `cybertrace/db/engines.py:40` | The error handler replaces the printable exception arguments. SQLAlchemy still retains the rejected input in `DBAPIError.params`, and psycopg retains the server message in `orig.diag.message_primary`. A structured error reporter can therefore include private input even when the formatted traceback looks clean. | `test_reportable_database_error_fields_omit_bound_input` exercises the pool boundary. A separate local check using the installed exception classes and the actual filter confirmed that both fields retain a synthetic marker. | Expose a sanitized exception carrying only the permitted metadata, including SQLSTATE. Keep raw bind parameters, driver diagnostics and chained diagnostics out of the reportable error. |
+| P2 | `cybertrace/db/alembic_env.py:45`, `cybertrace/db/baseline.py:34` | The advisory lock has a deadline. Revision one executes its SQL on a second PostgreSQL session, which does not inherit that deadline. Baseline DDL blocked on another session can therefore wait indefinitely with default server settings. | Source inspection. The lock test holds an advisory lock, so it does not cover contention on the raw DDL session. | Apply the same lock timeout when opening the raw baseline connection. |
+
+### Verification
+
+- Both Alembic trees generated a successor in temporary directories. `.venv/bin/pytest -q tests/unit/test_review_step02.py` ended with `2 passed in 0.02s`.
+- Inspected database creation, ACL cleanup and the two advisory-lock sites. New databases disable connections at creation and revoke public privileges before admitting connections. Bootstrap removes direct grants for existing managed logins that belong elsewhere. Both advisory-lock calls set a finite timeout.
+- Exercised `remove_error_text` locally with real SQLAlchemy and psycopg exception objects and a synthetic conversion diagnostic. The marker was absent from `str(error)` and present in both structured fields. This check used no database or case data.
+- Ran `UV_CACHE_DIR=/tmp/cybertrace-review-uv UV_HTTP_RETRIES=0 PIP_AUDIT_CACHE_DIR=/tmp/cybertrace-review-audit make check`. On the reviewed commit pytest ended with `6 failed, 70 passed, 38 errors in 1.56s`. With the new regression cases it ended with `7 failed, 70 passed, 39 errors in 1.56s` and `make: *** [Makefile:8: check] Error 2`. Docker socket access was denied and this workspace disables escalation. Both new PostgreSQL tests stopped during setup. The live privilege checks, IT13, the raw and migrated 162-check runs, and the containerized secret scan remain independently unverified.
+- Lint, formatting, strict typing, baseline checksums and the dependency audit passed. After tightening the catalog assertion, `.venv/bin/ruff check tests/integration/test_review_step02.py` reported `All checks passed!`, `.venv/bin/ruff format --check tests/integration/test_review_step02.py` reported `1 file already formatted`, and `.venv/bin/mypy` reported `Success: no issues found in 37 source files`.
+
+VERDICT: fix needed
+
+### Builder's answers
+
+All three are real. The first two were reproduced with the reviewer's tests, unchanged. The third was reproduced with a new test that holds a conflicting schema open in another session.
+
+- P0, inherited access: fixed. Both databases are now built and closed to the public first. Then each login transaction checks every login against both databases before it commits, so a new login that fails the check never exists. If a login already existed and an indirect grant is added later, the run fails and names it, but the grant stays until a person revokes it.
+- P1, structured fields: fixed. The original psycopg error is cleaned in place, because the raised error stays chained to it. Only its type, SQLSTATE and constraint name remain; `params`, the server result and every other diagnostic field are gone. This sets a private psycopg attribute, so the tests check every public field and the whole chain.
+- P2, raw connection: fixed. The lock timeout is now a connection option on every migration connection, including the raw baseline one and the login setup.
+- Found while fixing P1: text with a broken emoji (a lone surrogate) cannot be sent, and Python's `UnicodeEncodeError` keeps the whole text in its `object` field. That field is now emptied too.
+
+Not covered: an error reporter that records local variables would still see the input in the calling code. Do not enable that option.

@@ -1,6 +1,8 @@
 import asyncio
+from contextlib import suppress
 from uuid import UUID
 
+import psycopg
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -66,3 +68,42 @@ def test_rebootstrap_checks_explicit_database_connect_grants() -> None:
                 "SELECT has_database_privilege('case_api', 'evidence_db', 'CONNECT')"
             ).fetchone()
         assert row == (False,)
+
+
+def test_new_case_logins_are_checked_against_existing_evidence_grants() -> None:
+    with start_postgres() as server:
+        settings = server.settings()
+        create_database(settings, Database.EVIDENCE)
+        upgrade(settings, Database.EVIDENCE)
+        with server.connect_as_superuser() as admin:
+            # A restored evidence database can contain a group ACL before case logins exist.
+            admin.execute("GRANT CONNECT ON DATABASE evidence_db TO ct_relay")
+            # Refusing setup is also valid if the new login remains unavailable.
+            with suppress(LoginError):
+                migrate(settings)
+            exposed = admin.execute(
+                "SELECT rolname FROM pg_roles WHERE rolname = 'case_relay' AND rolcanlogin "
+                "AND has_database_privilege(oid, 'evidence_db', 'CONNECT')"
+            ).fetchall()
+        assert exposed == []
+
+
+def test_reportable_database_error_fields_omit_bound_input(migrated_server: PostgresServer) -> None:
+    marker = "synthetic-input-for-diagnostic"
+
+    async def run() -> tuple[object, str | None]:
+        pools = process_pools("api", migrated_server.settings())
+        try:
+            with pytest.raises(DBAPIError) as caught:
+                async with user_transaction(pools[Database.CASE], UUID(int=1)) as connection:
+                    await connection.execute(text("SELECT CAST(:v AS integer)"), {"v": marker})
+            error = caught.value
+            assert isinstance(error.orig, psycopg.Error)
+            assert error.orig.sqlstate == "22P02"
+            return error.params, error.orig.diag.message_primary
+        finally:
+            for engine in pools.values():
+                await engine.dispose()
+
+    params, diagnostic = asyncio.run(run())
+    assert marker not in repr((params, diagnostic))
