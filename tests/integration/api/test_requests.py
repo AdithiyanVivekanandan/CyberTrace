@@ -102,15 +102,19 @@ def test_security_headers_are_on_every_answer(api: Api) -> None:
 
 
 def test_cors_allows_only_the_listed_origin(api: Api) -> None:
-    def preflight(origin: str) -> httpx.Response:
-        headers = {"Origin": origin, "Access-Control-Request-Method": "POST"}
+    def preflight(origin: str, method: str = "POST") -> httpx.Response:
+        headers = {"Origin": origin, "Access-Control-Request-Method": method}
         return api.client.options("/v1/auth/login", headers=headers)
 
     allowed = preflight(ORIGIN)
     assert allowed.status_code == 200
     assert allowed.headers["access-control-allow-origin"] == ORIGIN
     assert allowed.headers["access-control-allow-credentials"] == "true"
-    assert "access-control-allow-origin" not in preflight("https://evil.example").headers
+    assert UUID(allowed.headers["x-request-id"])
+    for refused in (preflight("https://evil.example"), preflight(ORIGIN, "DELETE")):
+        check_error(refused, 403, "ORIGIN_REFUSED")
+        assert refused.headers["x-content-type-options"] == "nosniff"
+        assert "access-control-allow-origin" not in refused.headers
     # An error can be read by the dashboard too.
     assert api.me(None).headers["access-control-allow-origin"] == ORIGIN
 
@@ -153,7 +157,10 @@ def test_command_that_crashed_halfway_leaves_nothing_and_can_be_repeated(
     api: Api, token: str
 ) -> None:
     ref = str(uuid4())
-    check_error(create(api, token, ref, "key-1", fail=True), 500, "INTERNAL_ERROR")
+    crashed = create(api, token, ref, "key-1", fail=True)
+    check_error(crashed, 500, "INTERNAL_ERROR")
+    # The dashboard can read even this error.
+    assert crashed.headers["access-control-allow-origin"] == ORIGIN
     assert count_cases(api, ref) == 0
     assert create(api, token, ref, "key-1").status_code == 201
 

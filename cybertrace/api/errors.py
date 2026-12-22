@@ -47,6 +47,10 @@ STATUS: dict[ErrorCode, int] = {
 Answer = tuple[ErrorCode, str]
 NOT_FOUND: Answer = ("NOT_FOUND", "Not found.")
 FORBIDDEN: Answer = ("FORBIDDEN", "You are not allowed to do this.")
+ORIGIN_REFUSED: Answer = (
+    "ORIGIN_REFUSED",
+    "Requests like this from another site are not accepted.",
+)
 INVALID: Answer = ("VALIDATION_FAILED", "Some values are invalid.")
 BY_SQLSTATE: dict[str, Answer] = {
     "CT403": FORBIDDEN,
@@ -107,11 +111,14 @@ def app_error(error: Exception, method: str) -> AppError:
     return AppError(*INTERNAL)
 
 
+def error_body(shown: AppError) -> JSONResponse:
+    detail = ErrorDetail(code=shown.code, message=shown.message, details=shown.details)
+    return JSONResponse(ErrorResponse(error=detail).model_dump(mode="json"), STATUS[shown.code])
+
+
 async def error_response(request: Request, error: Exception) -> JSONResponse:
     shown = app_error(error, request.method)
-    status = STATUS[shown.code]
-    if status >= 500:
+    if STATUS[shown.code] >= 500:
         request_id: UUID = request.state.request_id
         logger.error(ErrorEvent.REQUEST_FAILED, exc_info=error, extra={"request_id": request_id})
-    detail = ErrorDetail(code=shown.code, message=shown.message, details=shown.details)
-    return JSONResponse(ErrorResponse(error=detail).model_dump(mode="json"), status)
+    return error_body(shown)

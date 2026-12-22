@@ -1,13 +1,16 @@
 import logging
 import time
+from typing import override
 from uuid import uuid4
 
-from starlette.datastructures import MutableHeaders
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.exceptions import HTTPException
+from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
+from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from cybertrace.api.errors import READING, error_response
+from cybertrace.api.errors import ORIGIN_REFUSED, READING, error_body, error_response
 from cybertrace.core.errors import AppError
 from cybertrace.core.logging import LogEvent
 
@@ -28,29 +31,19 @@ class RequestEvent(LogEvent):
 
 
 class RequestMiddleware:
-    """Gives every request an ID, a log line, security headers, limits and a safe error."""
+    """Gives every answer an ID, security headers and a log line. It is the outermost layer."""
 
-    def __init__(self, app: ASGIApp, allowed_origins: list[str]) -> None:
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
-        self.allowed_origins = allowed_origins
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        request = Request(scope, receive)
-        request.state.request_id = request_id = uuid4()
+        request_id = uuid4()
+        Request(scope).state.request_id = request_id
         started = time.monotonic()
         status: int | None = None
-        received = 0
-
-        async def receive_with_limit() -> Message:
-            nonlocal received
-            message = await receive()
-            received += len(message.get("body", b""))
-            if received > MAX_BODY_BYTES:
-                raise HTTPException(413)  # FastAPI passes on this type only.
-            return message
 
         async def send_with_headers(message: Message) -> None:
             nonlocal status
@@ -61,17 +54,61 @@ class RequestMiddleware:
             await send(message)
 
         try:
-            self.check_origin(request)
-            await self.app(scope, receive_with_limit, send_with_headers)
-        except Exception as error:
-            if status is not None:
-                raise  # Part of the answer is already sent. The server closes the connection.
-            response = await error_response(request, error)
-            await response(scope, receive, send_with_headers)
+            await self.app(scope, receive, send_with_headers)
         finally:
             duration = round((time.monotonic() - started) * 1000)
             fields = {"request_id": request_id, "status_code": status, "duration_ms": duration}
             logger.info(RequestEvent.HANDLED, extra=fields)
+
+
+class CorsMiddleware(CORSMiddleware):
+    """The standard rules, but a refused preflight has the one error shape."""
+
+    @override
+    def preflight_response(self, request_headers: Headers) -> Response:
+        response = super().preflight_response(request_headers)
+        return response if response.status_code == 200 else error_body(AppError(*ORIGIN_REFUSED))
+
+
+class GuardMiddleware:
+    """Checks the origin, limits the body and turns every exception into a safe error.
+
+    It is inside CORS, so the dashboard can read these errors too.
+    """
+
+    def __init__(self, app: ASGIApp, allowed_origins: list[str]) -> None:
+        self.app = app
+        self.allowed_origins = allowed_origins
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope)
+        answering = False
+        received = 0
+
+        async def receive_with_limit() -> Message:
+            nonlocal received
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > MAX_BODY_BYTES:
+                raise HTTPException(413)  # FastAPI passes on this type only.
+            return message
+
+        async def send_and_note(message: Message) -> None:
+            nonlocal answering
+            answering = True
+            await send(message)
+
+        try:
+            self.check_origin(request)
+            await self.app(scope, receive_with_limit, send_and_note)
+        except Exception as error:
+            if answering:
+                raise  # Part of the answer is already sent. The server closes the connection.
+            response = await error_response(request, error)
+            await response(scope, receive, send)
 
     def check_origin(self, request: Request) -> None:
         """Browsers send Origin with every changing request, and a page cannot fake it."""
@@ -79,4 +116,4 @@ class RequestMiddleware:
             request.method not in READING
             and request.headers.get("origin") not in self.allowed_origins
         ):
-            raise AppError("ORIGIN_REFUSED", "Requests from this address are not accepted.")
+            raise AppError(*ORIGIN_REFUSED)
