@@ -8,6 +8,7 @@ import pytest
 from alembic import command
 
 from cybertrace.db import baseline
+from cybertrace.db.alembic_env import MIGRATION_LOCK
 from cybertrace.db.errors import MigrationError
 from cybertrace.db.logins import Database
 from cybertrace.db.migrate import alembic_config, create_database, migrate, upgrade
@@ -142,3 +143,34 @@ def test_simultaneous_migrations_take_turns(server: PostgresServer) -> None:
         for finished in [threads.submit(run) for _ in range(3)]:
             finished.result(timeout=60)
     assert recorded_versions(server, Database.CASE) == [("case_0001",)]
+
+
+def test_half_created_database_is_completed(server: PostgresServer) -> None:
+    with server.connect_as_superuser() as admin:
+        admin.execute("CREATE DATABASE case_db ALLOW_CONNECTIONS false")
+        migrate(server.settings())
+        public = admin.execute(
+            "SELECT count(*) FROM pg_database, aclexplode(datacl) AS entry"
+            " WHERE datname IN ('evidence_db', 'case_db') AND entry.grantee = 0"
+        ).fetchone()
+    assert public == (0,)
+    assert recorded_versions(server, Database.CASE) == [("case_0001",)]
+
+
+def test_held_lock_stops_a_migration_with_a_clear_message(
+    server: PostgresServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("cybertrace.db.migrate.LOCK_TIMEOUT_S", 1)
+    monkeypatch.setattr("cybertrace.db.alembic_env.LOCK_TIMEOUT_S", 1)
+    settings = server.settings()
+    create_database(settings, Database.CASE)
+    lock = "SELECT pg_advisory_lock(%s)"
+    with server.connect_as_superuser(Database.CASE) as holder:
+        holder.execute(lock, (MIGRATION_LOCK,))
+        with pytest.raises(MigrationError, match="Another migration has held the lock"):
+            upgrade(settings, Database.CASE)
+    with server.connect_as_superuser() as holder:
+        holder.execute(lock, (MIGRATION_LOCK,))
+        with pytest.raises(MigrationError, match="Another migration has held the lock"):
+            migrate(settings)
+    migrate(settings)

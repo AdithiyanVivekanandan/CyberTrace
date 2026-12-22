@@ -12,12 +12,36 @@ def set_up_logins(
 ) -> None:
     """Create or correct every login of this database, in one transaction."""
     with connection.transaction():
-        connection.execute(
-            sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(sql.Identifier(database))
-        )
         for login in LOGINS:
             if login.database is database:
                 set_up_login(connection, login, passwords[login.password_setting])
+        remove_other_logins(connection, database)
+    # Losing the right to connect does not end a session that is already open.
+    connection.execute(
+        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database()"
+        " AND usesysid IS NOT NULL AND NOT has_database_privilege(usesysid, datid, 'CONNECT')"
+    )
+
+
+def remove_other_logins(connection: psycopg.Connection, database: Database) -> None:
+    """Revoke direct grants of logins that belong elsewhere, then check that none can connect."""
+    others = [login.name for login in LOGINS if login.database is not database]
+    existing = "SELECT rolname FROM pg_roles WHERE rolname = ANY(%s)"
+    for (name,) in connection.execute(existing, (others,)).fetchall():
+        connection.execute(
+            sql.SQL("REVOKE ALL ON DATABASE {} FROM {}").format(
+                sql.Identifier(database), sql.Identifier(name)
+            )
+        )
+    still_allowed = connection.execute(
+        existing + " AND has_database_privilege(oid, %s, 'CONNECT') ORDER BY 1",
+        (others, database),
+    ).fetchall()
+    if still_allowed:
+        raise LoginError(
+            f"{', '.join(name for (name,) in still_allowed)} can still connect to {database}, "
+            "through a group role or a grant made by another role. Revoke that and run again."
+        )
 
 
 def set_up_login(connection: psycopg.Connection, login: Login, password: str) -> None:

@@ -1,13 +1,20 @@
 """Shared by the env.py file of both Alembic trees."""
 
 from alembic import context
-from sqlalchemy import URL, NullPool, create_engine, text
+from psycopg.errors import LockNotAvailable
+from sqlalchemy import URL, Connection, NullPool, create_engine, text
+from sqlalchemy.exc import OperationalError
 
 from cybertrace.core.config import DatabaseSettings
 from cybertrace.db.errors import MigrationError
 from cybertrace.db.logins import Database
 
 MIGRATION_LOCK = 4_283_001
+LOCK_TIMEOUT_S = 60
+LOCK_HELP = (
+    f"Another migration has held the lock for {LOCK_TIMEOUT_S} seconds. Nothing was changed by "
+    "this run. Wait for the other one or stop it, then run again."
+)
 
 
 def run(database: Database) -> None:
@@ -22,9 +29,26 @@ def run(database: Database) -> None:
         url, poolclass=NullPool, hide_parameters=True, connect_args={"connect_timeout": 5}
     )
     with engine.connect() as connection:
-        # Two migrations of one database take turns. Closing the connection releases the lock.
-        connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK})
-        connection.commit()
+        wait_for_turn(connection)
         context.configure(connection=connection, transaction_per_migration=True)
         with context.begin_transaction():
             context.run_migrations()
+
+
+def wait_for_turn(connection: Connection) -> None:
+    """Take this database's migration lock. Closing the connection releases it.
+
+    The timeout stays for the migration itself, so a statement blocked by the running
+    application fails and rolls back instead of waiting forever.
+    """
+    try:
+        connection.execute(
+            text("SELECT set_config('lock_timeout', :limit, false)"),
+            {"limit": f"{LOCK_TIMEOUT_S}s"},
+        )
+        connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK})
+    except OperationalError as error:
+        if isinstance(error.orig, LockNotAvailable):
+            raise MigrationError(LOCK_HELP) from error
+        raise
+    connection.commit()

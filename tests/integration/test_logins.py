@@ -118,3 +118,20 @@ def test_unexpected_role_stops_the_setup_and_a_rerun_removes_powers() -> None:
             connection.execute("GRANT ct_worker TO case_api")
         with pytest.raises(LoginError, match=r"case_api.*ct_worker"):
             migrate(settings)
+
+
+def test_rerun_ends_sessions_that_lost_access_and_refuses_indirect_access() -> None:
+    relay = next(login for login in LOGINS if login.name == "evidence_relay")
+    with start_postgres() as server, server.connect_as_superuser() as admin:
+        settings = server.settings()
+        migrate(settings)
+        admin.execute("GRANT CONNECT ON DATABASE case_db TO PUBLIC")
+        intruder = connect(server, relay, "case_db")
+        migrate(settings)
+        with pytest.raises(psycopg.OperationalError):
+            intruder.execute("SELECT 1")
+        intruder.close()
+
+        admin.execute("GRANT CONNECT ON DATABASE case_db TO ct_relay")
+        with pytest.raises(LoginError, match="evidence_relay can still connect to case_db"):
+            migrate(settings)
