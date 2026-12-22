@@ -1,0 +1,70 @@
+{
+  "$defs": {
+    "ErrorDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "BAD_REQUEST",
+            "VALIDATION_FAILED",
+            "NOT_AUTHENTICATED",
+            "LOGIN_FAILED",
+            "TOO_MANY_ATTEMPTS",
+            "FORBIDDEN",
+            "NOT_A_MEMBER",
+            "ORIGIN_REFUSED",
+            "NOT_FOUND",
+            "METHOD_NOT_ALLOWED",
+            "CONFLICT",
+            "EPOCH_CONFLICT",
+            "STALE_PROPOSAL",
+            "LEASE_LOST",
+            "IDEMPOTENCY_KEY_REQUIRED",
+            "IDEMPOTENCY_MISMATCH",
+            "BODY_TOO_LARGE",
+            "INVALID_TRANSITION",
+            "COVERAGE_INCOMPLETE",
+            "INVALID_SOURCE_SPAN",
+            "INTERNAL_ERROR",
+            "UNAVAILABLE"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "details": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Details",
+          "type": "object"
+        },
+        "message": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "details"
+      ],
+      "title": "ErrorDetail",
+      "type": "object"
+    },
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "description": "The body of every error. It has no schema_version, because its shape is fixed.",
+  "properties": {
+    "error": {
+      "$ref": "#/$defs/ErrorDetail"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "ErrorResponse",
+  "type": "object"
+}

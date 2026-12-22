@@ -1,0 +1,79 @@
+{
+  "additionalProperties": false,
+  "description": "The exact characters a finding came from: text[start:end] == excerpt.",
+  "properties": {
+    "end": {
+      "description": "Counted in Unicode code points",
+      "minimum": 0,
+      "title": "End",
+      "type": "integer"
+    },
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "event_revision": {
+      "minimum": 1,
+      "title": "Event Revision",
+      "type": "integer"
+    },
+    "excerpt": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Excerpt",
+      "type": "string"
+    },
+    "page": {
+      "anyOf": [
+        {
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Page"
+    },
+    "schema_version": {
+      "const": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_kind": {
+      "enum": [
+        "message",
+        "document",
+        "web_page"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+    },
+    "start": {
+      "description": "Counted in Unicode code points",
+      "minimum": 0,
+      "title": "Start",
+      "type": "integer"
+    },
+    "text_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Text Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_revision",
+    "text_sha256",
+    "source_kind",
+    "page",
+    "start",
+    "end",
+    "excerpt"
+  ],
+  "title": "EvidenceReference",
+  "type": "object"
+}

@@ -1,0 +1,357 @@
+{
+  "$defs": {
+    "Assertion": {
+      "additionalProperties": false,
+      "properties": {
+        "link_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 200,
+          "title": "Link Ids",
+          "type": "array"
+        },
+        "observation_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 200,
+          "title": "Observation Ids",
+          "type": "array"
+        },
+        "section": {
+          "enum": [
+            "summary",
+            "claimed_identity",
+            "contact",
+            "payment",
+            "behaviour",
+            "connection"
+          ],
+          "title": "Section",
+          "type": "string"
+        },
+        "statement": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "section",
+        "statement",
+        "observation_ids",
+        "link_ids"
+      ],
+      "title": "Assertion",
+      "type": "object"
+    },
+    "Assessment": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "investment_trading",
+            "recruitment",
+            "task_based",
+            "ecommerce",
+            "customer_care_impersonation",
+            "loan_financial",
+            "other_financial",
+            "undetermined"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "observation_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 200,
+          "title": "Observation Ids",
+          "type": "array"
+        },
+        "rationale": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "rationale",
+        "observation_ids"
+      ],
+      "title": "Assessment",
+      "type": "object"
+    },
+    "Link": {
+      "additionalProperties": false,
+      "properties": {
+        "explanation": {
+          "maxLength": 20000,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "link_id": {
+          "format": "uuid",
+          "title": "Link Id",
+          "type": "string"
+        },
+        "relation_type": {
+          "enum": [
+            "shared_contact_claim",
+            "shared_payment_identifier",
+            "shared_infrastructure",
+            "shared_mention",
+            "similar_identifier",
+            "similar_narrative",
+            "contradiction"
+          ],
+          "title": "Relation Type",
+          "type": "string"
+        },
+        "strength": {
+          "enum": [
+            "exact",
+            "contextual",
+            "weak"
+          ],
+          "title": "Strength",
+          "type": "string"
+        }
+      },
+      "required": [
+        "link_id",
+        "relation_type",
+        "strength",
+        "explanation"
+      ],
+      "title": "Link",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "description": "A finding that is already stored.",
+      "properties": {
+        "account_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Account Id"
+        },
+        "claim_type": {
+          "enum": [
+            "observed",
+            "claimed",
+            "inferred"
+          ],
+          "title": "Claim Type",
+          "type": "string"
+        },
+        "normalized_value": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Normalized Value"
+        },
+        "obs_type": {
+          "enum": [
+            "name",
+            "alias",
+            "phone",
+            "email",
+            "handle",
+            "profile_url",
+            "telegram_id",
+            "whatsapp_id",
+            "upi_id",
+            "bank_account",
+            "crypto_address",
+            "url",
+            "domain",
+            "location",
+            "organization",
+            "related_person",
+            "product",
+            "scheme",
+            "other"
+          ],
+          "title": "Obs Type",
+          "type": "string"
+        },
+        "observation_id": {
+          "format": "uuid",
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "polarity": {
+          "enum": [
+            "affirmed",
+            "negated",
+            "hypothetical",
+            "example"
+          ],
+          "title": "Polarity",
+          "type": "string"
+        },
+        "raw_value": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Raw Value",
+          "type": "string"
+        },
+        "speaker_role": {
+          "enum": [
+            "participant",
+            "bot",
+            "investigator",
+            "quoted_third_party",
+            "unknown"
+          ],
+          "title": "Speaker Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_id",
+        "account_id",
+        "obs_type",
+        "raw_value",
+        "normalized_value",
+        "claim_type",
+        "polarity",
+        "speaker_role"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "ProfilingRequest": {
+      "additionalProperties": false,
+      "description": "A fixed snapshot of one account.",
+      "properties": {
+        "account_id": {
+          "format": "uuid",
+          "title": "Account Id",
+          "type": "string"
+        },
+        "environment": {
+          "enum": [
+            "authorized_test",
+            "simulated"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "maxItems": 500,
+          "title": "Links",
+          "type": "array"
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/Observation"
+          },
+          "maxItems": 2000,
+          "title": "Observations",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "format": "uuid",
+          "title": "Snapshot Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "environment",
+        "snapshot_id",
+        "account_id",
+        "observations",
+        "links"
+      ],
+      "title": "ProfilingRequest",
+      "type": "object"
+    },
+    "ProfilingResult": {
+      "additionalProperties": false,
+      "properties": {
+        "assertions": {
+          "items": {
+            "$ref": "#/$defs/Assertion"
+          },
+          "maxItems": 200,
+          "title": "Assertions",
+          "type": "array"
+        },
+        "assessment": {
+          "$ref": "#/$defs/Assessment"
+        },
+        "open_questions": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Open Questions",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "assessment",
+        "assertions",
+        "open_questions"
+      ],
+      "title": "ProfilingResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/ProfilingRequest"
+    },
+    "result": {
+      "$ref": "#/$defs/ProfilingResult"
+    }
+  },
+  "required": [
+    "request",
+    "result"
+  ],
+  "title": "ProfilingExchange",
+  "type": "object"
+}

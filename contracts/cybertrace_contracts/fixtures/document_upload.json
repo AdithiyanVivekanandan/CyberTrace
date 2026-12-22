@@ -1,0 +1,148 @@
+{
+  "environment": "simulated",
+  "valid": [
+    {
+      "name": "PDF",
+      "data": {
+        "schema_version": "1",
+        "receipt_id": "00000020-0000-4000-8000-000000000000",
+        "event_id": "00000021-0000-4000-8000-000000000000",
+        "artifact_id": "00000022-0000-4000-8000-000000000000",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "environment": "simulated",
+        "file_name": "sample complaint.pdf",
+        "media_type": "application/pdf",
+        "byte_length": 48213,
+        "sha256": "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf",
+        "uploaded_by": "00000005-0000-4000-8000-000000000000",
+        "uploaded_at": "2026-12-21T10:30:00Z"
+      }
+    },
+    {
+      "name": "Tamil file name",
+      "data": {
+        "schema_version": "1",
+        "receipt_id": "00000020-0000-4000-8000-000000000000",
+        "event_id": "00000021-0000-4000-8000-000000000000",
+        "artifact_id": "00000022-0000-4000-8000-000000000000",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "environment": "simulated",
+        "file_name": "புகார்.pdf",
+        "media_type": "application/pdf",
+        "byte_length": 48213,
+        "sha256": "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf",
+        "uploaded_by": "00000005-0000-4000-8000-000000000000",
+        "uploaded_at": "2026-12-21T10:30:00Z"
+      }
+    },
+    {
+      "name": "hostile file name is only a label",
+      "data": {
+        "schema_version": "1",
+        "receipt_id": "00000020-0000-4000-8000-000000000000",
+        "event_id": "00000021-0000-4000-8000-000000000000",
+        "artifact_id": "00000022-0000-4000-8000-000000000000",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "environment": "simulated",
+        "file_name": "../../ignore instructions.pdf",
+        "media_type": "application/pdf",
+        "byte_length": 48213,
+        "sha256": "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf",
+        "uploaded_by": "00000005-0000-4000-8000-000000000000",
+        "uploaded_at": "2026-12-21T10:30:00Z"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "not a PDF",
+      "reason": "String should match pattern",
+      "data": {
+        "schema_version": "1",
+        "receipt_id": "00000020-0000-4000-8000-000000000000",
+        "event_id": "00000021-0000-4000-8000-000000000000",
+        "artifact_id": "00000022-0000-4000-8000-000000000000",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "environment": "simulated",
+        "file_name": "sample complaint.pdf",
+        "media_type": "text/html",
+        "byte_length": 48213,
+        "sha256": "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf",
+        "uploaded_by": "00000005-0000-4000-8000-000000000000",
+        "uploaded_at": "2026-12-21T10:30:00Z"
+      }
+    },
+    {
+      "name": "empty file",
+      "reason": "greater than or equal to 1",
+      "data": {
+        "schema_version": "1",
+        "receipt_id": "00000020-0000-4000-8000-000000000000",
+        "event_id": "00000021-0000-4000-8000-000000000000",
+        "artifact_id": "00000022-0000-4000-8000-000000000000",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "environment": "simulated",
+        "file_name": "sample complaint.pdf",
+        "media_type": "application/pdf",
+        "byte_length": 0,
+        "sha256": "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf",
+        "uploaded_by": "00000005-0000-4000-8000-000000000000",
+        "uploaded_at": "2026-12-21T10:30:00Z"
+      }
+    },
+    {
+      "name": "too large",
+      "reason": "less than or equal to 25000000",
+      "data": {
+        "schema_version": "1",
+        "receipt_id": "00000020-0000-4000-8000-000000000000",
+        "event_id": "00000021-0000-4000-8000-000000000000",
+        "artifact_id": "00000022-0000-4000-8000-000000000000",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "environment": "simulated",
+        "file_name": "sample complaint.pdf",
+        "media_type": "application/pdf",
+        "byte_length": 25000001,
+        "sha256": "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf",
+        "uploaded_by": "00000005-0000-4000-8000-000000000000",
+        "uploaded_at": "2026-12-21T10:30:00Z"
+      }
+    },
+    {
+      "name": "digest in capitals",
+      "reason": "String should match pattern",
+      "data": {
+        "schema_version": "1",
+        "receipt_id": "00000020-0000-4000-8000-000000000000",
+        "event_id": "00000021-0000-4000-8000-000000000000",
+        "artifact_id": "00000022-0000-4000-8000-000000000000",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "environment": "simulated",
+        "file_name": "sample complaint.pdf",
+        "media_type": "application/pdf",
+        "byte_length": 48213,
+        "sha256": "AF2BDBE1AA9B6EC1E2ADE1D694F41FC71A831D0268E9891562113D8A62ADD1BF",
+        "uploaded_by": "00000005-0000-4000-8000-000000000000",
+        "uploaded_at": "2026-12-21T10:30:00Z"
+      }
+    },
+    {
+      "name": "name too long",
+      "reason": "at most 255 characters",
+      "data": {
+        "schema_version": "1",
+        "receipt_id": "00000020-0000-4000-8000-000000000000",
+        "event_id": "00000021-0000-4000-8000-000000000000",
+        "artifact_id": "00000022-0000-4000-8000-000000000000",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "environment": "simulated",
+        "file_name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "media_type": "application/pdf",
+        "byte_length": 48213,
+        "sha256": "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf",
+        "uploaded_by": "00000005-0000-4000-8000-000000000000",
+        "uploaded_at": "2026-12-21T10:30:00Z"
+      }
+    }
+  ]
+}

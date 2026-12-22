@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 03, built and waiting for review. Step 02 waits for re-review after round 3. Update this file at the end of every step.
+Current step: 04, built. Steps 03 and 04 wait for review. Step 02 waits for re-review after round 3. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -8,6 +8,7 @@ Current step: 03, built and waiting for review. Step 02 waits for re-review afte
 | 01 Repo skeleton and quality gate | Merged after review round 3 | `make check`: 68 tests, 162 database checks, lint, types, dependency audit, secret scan | See below |
 | 02 Migrations and login users | Round 1 to 3 findings fixed, not re-reviewed | `make check`: 120 tests, 162 checks on the raw files and on both Alembic orders | See below |
 | 03 Revision 4 schema additions | Built, not reviewed | 71 SQL checks in `db/tests` on both Alembic orders, `tests/integration/test_revision_4.py`, and the 162 baseline checks on the upgraded databases | See below |
+| 04 Contracts and sample data | Built, not reviewed | `tests/contract`, `tests/integration/test_contract_names.py` | See below |
 
 ## Step 01
 
@@ -67,3 +68,15 @@ Tested
 Not tested
 - Upgrading a large database. The new checks scan existing rows, which is quick at demo scale.
 - No code uses these tables yet. Relay routing for `document_uploaded` arrives with step 15.
+
+## Step 04
+
+Tested
+- Every valid fixture parses and survives a round trip. Every invalid one fails only for its stated reason.
+- The JSON Schemas in the package match the models (`make check` fails on drift).
+- Status names and types match the CHECK lists of the migrated databases.
+- The package imports no backend, database or LangGraph code. Its wheel was installed and used in a clean environment once, by hand.
+
+Not tested
+- No teammate has used it yet. Step 11 needs a yes from Members 2, 3 and 4.
+- The phrase checks on drafts and findings catch plain wording only. The full safety filter is step 12.

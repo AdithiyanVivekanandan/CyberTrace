@@ -1,0 +1,251 @@
+{
+  "$defs": {
+    "IntelligenceRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "environment": {
+          "enum": [
+            "authorized_test",
+            "simulated"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/Observation"
+          },
+          "maxItems": 2000,
+          "minItems": 1,
+          "title": "Observations",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "environment",
+        "observations"
+      ],
+      "title": "IntelligenceRequest",
+      "type": "object"
+    },
+    "IntelligenceResult": {
+      "additionalProperties": false,
+      "description": "An empty list means the observations do not support any relation.",
+      "properties": {
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/Relation"
+          },
+          "maxItems": 200,
+          "title": "Relations",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "relations"
+      ],
+      "title": "IntelligenceResult",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "description": "A finding that is already stored.",
+      "properties": {
+        "account_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Account Id"
+        },
+        "claim_type": {
+          "enum": [
+            "observed",
+            "claimed",
+            "inferred"
+          ],
+          "title": "Claim Type",
+          "type": "string"
+        },
+        "normalized_value": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Normalized Value"
+        },
+        "obs_type": {
+          "enum": [
+            "name",
+            "alias",
+            "phone",
+            "email",
+            "handle",
+            "profile_url",
+            "telegram_id",
+            "whatsapp_id",
+            "upi_id",
+            "bank_account",
+            "crypto_address",
+            "url",
+            "domain",
+            "location",
+            "organization",
+            "related_person",
+            "product",
+            "scheme",
+            "other"
+          ],
+          "title": "Obs Type",
+          "type": "string"
+        },
+        "observation_id": {
+          "format": "uuid",
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "polarity": {
+          "enum": [
+            "affirmed",
+            "negated",
+            "hypothetical",
+            "example"
+          ],
+          "title": "Polarity",
+          "type": "string"
+        },
+        "raw_value": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Raw Value",
+          "type": "string"
+        },
+        "speaker_role": {
+          "enum": [
+            "participant",
+            "bot",
+            "investigator",
+            "quoted_third_party",
+            "unknown"
+          ],
+          "title": "Speaker Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_id",
+        "account_id",
+        "obs_type",
+        "raw_value",
+        "normalized_value",
+        "claim_type",
+        "polarity",
+        "speaker_role"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "Relation": {
+      "additionalProperties": false,
+      "description": "A possible connection for a person to review. It never says who anyone is.",
+      "properties": {
+        "account_a": {
+          "format": "uuid",
+          "title": "Account A",
+          "type": "string"
+        },
+        "account_b": {
+          "format": "uuid",
+          "title": "Account B",
+          "type": "string"
+        },
+        "explanation": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "observation_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "title": "Observation Ids",
+          "type": "array"
+        },
+        "relation_type": {
+          "enum": [
+            "shared_contact_claim",
+            "shared_payment_identifier",
+            "shared_infrastructure",
+            "shared_mention",
+            "similar_identifier",
+            "similar_narrative",
+            "contradiction"
+          ],
+          "title": "Relation Type",
+          "type": "string"
+        },
+        "strength": {
+          "enum": [
+            "exact",
+            "contextual",
+            "weak"
+          ],
+          "title": "Strength",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_a",
+        "account_b",
+        "relation_type",
+        "strength",
+        "observation_ids",
+        "explanation"
+      ],
+      "title": "Relation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/IntelligenceRequest"
+    },
+    "result": {
+      "$ref": "#/$defs/IntelligenceResult"
+    }
+  },
+  "required": [
+    "request",
+    "result"
+  ],
+  "title": "IntelligenceExchange",
+  "type": "object"
+}

@@ -1,0 +1,14 @@
+[project]
+name = "cybertrace-contracts"
+version = "1.0.0"
+description = "Data contracts between the CyberTrace backend, the agents and the frontend"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.10,<3"]
+
+[project.scripts]
+cybertrace-contracts = "cybertrace_contracts.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

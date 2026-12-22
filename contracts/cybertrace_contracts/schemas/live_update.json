@@ -1,0 +1,774 @@
+{
+  "$defs": {
+    "Alert": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "alert",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/AlertCode"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "case_id",
+        "seq",
+        "at",
+        "event_type",
+        "payload"
+      ],
+      "title": "Alert",
+      "type": "object"
+    },
+    "AlertCode": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "AlertCode",
+      "type": "object"
+    },
+    "ConnectionChanged": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "connection.changed",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ConnectionUpdate"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "case_id",
+        "seq",
+        "at",
+        "event_type",
+        "payload"
+      ],
+      "title": "ConnectionChanged",
+      "type": "object"
+    },
+    "ConnectionUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "auth_state": {
+          "enum": [
+            "MISSING_CREDENTIALS",
+            "PENDING_APPROVAL",
+            "RESTRICTED",
+            "CONNECTED",
+            "ERROR",
+            "DISCONNECTED",
+            "SIMULATED"
+          ],
+          "title": "Auth State",
+          "type": "string"
+        },
+        "connection_id": {
+          "format": "uuid",
+          "title": "Connection Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection_id",
+        "auth_state"
+      ],
+      "title": "ConnectionUpdate",
+      "type": "object"
+    },
+    "DispatchState": {
+      "additionalProperties": false,
+      "properties": {
+        "dispatch_id": {
+          "format": "uuid",
+          "title": "Dispatch Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "QUEUED",
+            "PREPARED",
+            "SUBMITTING",
+            "ACCEPTED",
+            "DELIVERED",
+            "READ",
+            "FAILED",
+            "UNKNOWN",
+            "CANCELED"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dispatch_id",
+        "status"
+      ],
+      "title": "DispatchState",
+      "type": "object"
+    },
+    "DispatchUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "dispatch.updated",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/DispatchState"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "case_id",
+        "seq",
+        "at",
+        "event_type",
+        "payload"
+      ],
+      "title": "DispatchUpdate",
+      "type": "object"
+    },
+    "EngagementState": {
+      "additionalProperties": false,
+      "properties": {
+        "engagement_id": {
+          "format": "uuid",
+          "title": "Engagement Id",
+          "type": "string"
+        },
+        "epoch": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Epoch"
+        },
+        "mode": {
+          "enum": [
+            "PENDING",
+            "ACTIVE",
+            "PAUSING",
+            "PAUSED",
+            "MANUAL",
+            "TERMINATED",
+            "EXPIRED"
+          ],
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "engagement_id",
+        "mode"
+      ],
+      "title": "EngagementState",
+      "type": "object"
+    },
+    "EngagementUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "engagement.changed",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/EngagementState"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "case_id",
+        "seq",
+        "at",
+        "event_type",
+        "payload"
+      ],
+      "title": "EngagementUpdate",
+      "type": "object"
+    },
+    "JobState": {
+      "additionalProperties": false,
+      "properties": {
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "QUEUED",
+            "LEASED",
+            "RUNNING",
+            "RETRY_WAIT",
+            "COMPLETE",
+            "FAILED",
+            "DEAD_LETTER"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id",
+        "status"
+      ],
+      "title": "JobState",
+      "type": "object"
+    },
+    "JobUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "job.updated",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/JobState"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "case_id",
+        "seq",
+        "at",
+        "event_type",
+        "payload"
+      ],
+      "title": "JobUpdate",
+      "type": "object"
+    },
+    "LinkState": {
+      "additionalProperties": false,
+      "properties": {
+        "link_id": {
+          "format": "uuid",
+          "title": "Link Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "PENDING",
+            "ACCEPTED",
+            "REJECTED",
+            "DEFERRED",
+            "SUPERSEDED"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "link_id",
+        "revision",
+        "status"
+      ],
+      "title": "LinkState",
+      "type": "object"
+    },
+    "LinkUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_type": {
+          "enum": [
+            "link.revised",
+            "link.reviewed"
+          ],
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/LinkState"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "case_id",
+        "seq",
+        "at",
+        "event_type",
+        "payload"
+      ],
+      "title": "LinkUpdate",
+      "type": "object"
+    },
+    "MessageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "thread_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Thread Id"
+        }
+      },
+      "required": [
+        "event_id",
+        "thread_id"
+      ],
+      "title": "MessageRef",
+      "type": "object"
+    },
+    "MessageUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "message.captured",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/MessageRef"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "case_id",
+        "seq",
+        "at",
+        "event_type",
+        "payload"
+      ],
+      "title": "MessageUpdate",
+      "type": "object"
+    },
+    "ObservationState": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_id": {
+          "format": "uuid",
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "review_state": {
+          "enum": [
+            "PENDING",
+            "ACCEPTED",
+            "REJECTED",
+            "DEFERRED",
+            "SUPERSEDED"
+          ],
+          "title": "Review State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_id",
+        "review_state"
+      ],
+      "title": "ObservationState",
+      "type": "object"
+    },
+    "ObservationUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_type": {
+          "enum": [
+            "observation.created",
+            "observation.reviewed"
+          ],
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ObservationState"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "case_id",
+        "seq",
+        "at",
+        "event_type",
+        "payload"
+      ],
+      "title": "ObservationUpdate",
+      "type": "object"
+    },
+    "ProposalState": {
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "format": "uuid",
+          "title": "Proposal Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "DRAFT",
+            "NEEDS_REVIEW",
+            "ALLOWED",
+            "REJECTED",
+            "STALE",
+            "EXPIRED",
+            "BLOCKED"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "proposal_id",
+        "status"
+      ],
+      "title": "ProposalState",
+      "type": "object"
+    },
+    "ProposalUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_type": {
+          "enum": [
+            "proposal.held",
+            "proposal.updated"
+          ],
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ProposalState"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "case_id",
+        "seq",
+        "at",
+        "event_type",
+        "payload"
+      ],
+      "title": "ProposalUpdate",
+      "type": "object"
+    },
+    "ReportReady": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "report.ready",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ReportRef"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "case_id",
+        "seq",
+        "at",
+        "event_type",
+        "payload"
+      ],
+      "title": "ReportReady",
+      "type": "object"
+    },
+    "ReportRef": {
+      "additionalProperties": false,
+      "properties": {
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_id"
+      ],
+      "title": "ReportRef",
+      "type": "object"
+    }
+  },
+  "description": "One live update. event_type decides the shape of payload.",
+  "discriminator": {
+    "mapping": {
+      "alert": "#/$defs/Alert",
+      "connection.changed": "#/$defs/ConnectionChanged",
+      "dispatch.updated": "#/$defs/DispatchUpdate",
+      "engagement.changed": "#/$defs/EngagementUpdate",
+      "job.updated": "#/$defs/JobUpdate",
+      "link.reviewed": "#/$defs/LinkUpdate",
+      "link.revised": "#/$defs/LinkUpdate",
+      "message.captured": "#/$defs/MessageUpdate",
+      "observation.created": "#/$defs/ObservationUpdate",
+      "observation.reviewed": "#/$defs/ObservationUpdate",
+      "proposal.held": "#/$defs/ProposalUpdate",
+      "proposal.updated": "#/$defs/ProposalUpdate",
+      "report.ready": "#/$defs/ReportReady"
+    },
+    "propertyName": "event_type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/MessageUpdate"
+    },
+    {
+      "$ref": "#/$defs/JobUpdate"
+    },
+    {
+      "$ref": "#/$defs/ObservationUpdate"
+    },
+    {
+      "$ref": "#/$defs/LinkUpdate"
+    },
+    {
+      "$ref": "#/$defs/ProposalUpdate"
+    },
+    {
+      "$ref": "#/$defs/EngagementUpdate"
+    },
+    {
+      "$ref": "#/$defs/DispatchUpdate"
+    },
+    {
+      "$ref": "#/$defs/ConnectionChanged"
+    },
+    {
+      "$ref": "#/$defs/ReportReady"
+    },
+    {
+      "$ref": "#/$defs/Alert"
+    }
+  ],
+  "title": "LiveUpdate"
+}

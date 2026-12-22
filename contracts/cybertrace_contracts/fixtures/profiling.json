@@ -1,0 +1,523 @@
+{
+  "environment": "simulated",
+  "valid": [
+    {
+      "name": "profile with sources",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "snapshot_id": "00000060-0000-4000-8000-000000000000",
+          "account_id": "000000a1-0000-4000-8000-000000000000",
+          "observations": [
+            {
+              "observation_id": "00000050-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "upi_id",
+              "raw_value": "demo.seller@examplebank",
+              "normalized_value": "demo.seller@examplebank",
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000052-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "சென்னை",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000053-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "Mumbai 😀",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            }
+          ],
+          "links": [
+            {
+              "link_id": "00000009-0000-4000-8000-000000000000",
+              "relation_type": "shared_payment_identifier",
+              "strength": "exact",
+              "explanation": "Both accounts gave the same UPI ID."
+            }
+          ]
+        },
+        "result": {
+          "schema_version": "1",
+          "assessment": {
+            "category": "ecommerce",
+            "rationale": "Asks for payment before delivery 😀.",
+            "observation_ids": [
+              "00000050-0000-4000-8000-000000000000"
+            ]
+          },
+          "assertions": [
+            {
+              "section": "payment",
+              "statement": "Gave a UPI ID for payment.",
+              "observation_ids": [
+                "00000050-0000-4000-8000-000000000000"
+              ],
+              "link_ids": []
+            },
+            {
+              "section": "connection",
+              "statement": "Another account gave the same UPI ID.",
+              "observation_ids": [],
+              "link_ids": [
+                "00000009-0000-4000-8000-000000000000"
+              ]
+            }
+          ],
+          "open_questions": [
+            "எந்த நகரம் சரி?"
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty snapshot",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "snapshot_id": "00000060-0000-4000-8000-000000000000",
+          "account_id": "000000a1-0000-4000-8000-000000000000",
+          "observations": [],
+          "links": []
+        },
+        "result": {
+          "schema_version": "1",
+          "assessment": {
+            "category": "undetermined",
+            "rationale": "Nothing was observed.",
+            "observation_ids": []
+          },
+          "assertions": [],
+          "open_questions": []
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "assertion without a source",
+      "reason": "an assertion must cite an observation or a link",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "snapshot_id": "00000060-0000-4000-8000-000000000000",
+          "account_id": "000000a1-0000-4000-8000-000000000000",
+          "observations": [
+            {
+              "observation_id": "00000050-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "upi_id",
+              "raw_value": "demo.seller@examplebank",
+              "normalized_value": "demo.seller@examplebank",
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000052-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "சென்னை",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000053-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "Mumbai 😀",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            }
+          ],
+          "links": [
+            {
+              "link_id": "00000009-0000-4000-8000-000000000000",
+              "relation_type": "shared_payment_identifier",
+              "strength": "exact",
+              "explanation": "Both accounts gave the same UPI ID."
+            }
+          ]
+        },
+        "result": {
+          "schema_version": "1",
+          "assessment": {
+            "category": "ecommerce",
+            "rationale": "Asks for payment before delivery 😀.",
+            "observation_ids": [
+              "00000050-0000-4000-8000-000000000000"
+            ]
+          },
+          "assertions": [
+            {
+              "section": "payment",
+              "statement": "Gave a UPI ID for payment.",
+              "observation_ids": [],
+              "link_ids": []
+            },
+            {
+              "section": "connection",
+              "statement": "Another account gave the same UPI ID.",
+              "observation_ids": [],
+              "link_ids": [
+                "00000009-0000-4000-8000-000000000000"
+              ]
+            }
+          ],
+          "open_questions": [
+            "எந்த நகரம் சரி?"
+          ]
+        }
+      }
+    },
+    {
+      "name": "observation outside the snapshot",
+      "reason": "cites an ID that was not supplied",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "snapshot_id": "00000060-0000-4000-8000-000000000000",
+          "account_id": "000000a1-0000-4000-8000-000000000000",
+          "observations": [
+            {
+              "observation_id": "00000050-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "upi_id",
+              "raw_value": "demo.seller@examplebank",
+              "normalized_value": "demo.seller@examplebank",
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000052-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "சென்னை",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000053-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "Mumbai 😀",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            }
+          ],
+          "links": [
+            {
+              "link_id": "00000009-0000-4000-8000-000000000000",
+              "relation_type": "shared_payment_identifier",
+              "strength": "exact",
+              "explanation": "Both accounts gave the same UPI ID."
+            }
+          ]
+        },
+        "result": {
+          "schema_version": "1",
+          "assessment": {
+            "category": "ecommerce",
+            "rationale": "Asks for payment before delivery 😀.",
+            "observation_ids": [
+              "00000050-0000-4000-8000-000000000000"
+            ]
+          },
+          "assertions": [
+            {
+              "section": "payment",
+              "statement": "Gave a UPI ID for payment.",
+              "observation_ids": [
+                "00000051-0000-4000-8000-000000000000"
+              ],
+              "link_ids": []
+            },
+            {
+              "section": "connection",
+              "statement": "Another account gave the same UPI ID.",
+              "observation_ids": [],
+              "link_ids": [
+                "00000009-0000-4000-8000-000000000000"
+              ]
+            }
+          ],
+          "open_questions": [
+            "எந்த நகரம் சரி?"
+          ]
+        }
+      }
+    },
+    {
+      "name": "link outside the snapshot",
+      "reason": "cites an ID that was not supplied",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "snapshot_id": "00000060-0000-4000-8000-000000000000",
+          "account_id": "000000a1-0000-4000-8000-000000000000",
+          "observations": [
+            {
+              "observation_id": "00000050-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "upi_id",
+              "raw_value": "demo.seller@examplebank",
+              "normalized_value": "demo.seller@examplebank",
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000052-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "சென்னை",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000053-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "Mumbai 😀",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            }
+          ],
+          "links": [
+            {
+              "link_id": "00000009-0000-4000-8000-000000000000",
+              "relation_type": "shared_payment_identifier",
+              "strength": "exact",
+              "explanation": "Both accounts gave the same UPI ID."
+            }
+          ]
+        },
+        "result": {
+          "schema_version": "1",
+          "assessment": {
+            "category": "ecommerce",
+            "rationale": "Asks for payment before delivery 😀.",
+            "observation_ids": [
+              "00000050-0000-4000-8000-000000000000"
+            ]
+          },
+          "assertions": [
+            {
+              "section": "payment",
+              "statement": "Gave a UPI ID for payment.",
+              "observation_ids": [
+                "00000050-0000-4000-8000-000000000000"
+              ],
+              "link_ids": []
+            },
+            {
+              "section": "connection",
+              "statement": "Another account gave the same UPI ID.",
+              "observation_ids": [],
+              "link_ids": [
+                "00000099-0000-4000-8000-000000000000"
+              ]
+            }
+          ],
+          "open_questions": [
+            "எந்த நகரம் சரி?"
+          ]
+        }
+      }
+    },
+    {
+      "name": "category without a source",
+      "reason": "a category must cite an observation",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "snapshot_id": "00000060-0000-4000-8000-000000000000",
+          "account_id": "000000a1-0000-4000-8000-000000000000",
+          "observations": [
+            {
+              "observation_id": "00000050-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "upi_id",
+              "raw_value": "demo.seller@examplebank",
+              "normalized_value": "demo.seller@examplebank",
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000052-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "சென்னை",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000053-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "Mumbai 😀",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            }
+          ],
+          "links": [
+            {
+              "link_id": "00000009-0000-4000-8000-000000000000",
+              "relation_type": "shared_payment_identifier",
+              "strength": "exact",
+              "explanation": "Both accounts gave the same UPI ID."
+            }
+          ]
+        },
+        "result": {
+          "schema_version": "1",
+          "assessment": {
+            "category": "ecommerce",
+            "rationale": "Asks for payment before delivery 😀.",
+            "observation_ids": []
+          },
+          "assertions": [
+            {
+              "section": "payment",
+              "statement": "Gave a UPI ID for payment.",
+              "observation_ids": [
+                "00000050-0000-4000-8000-000000000000"
+              ],
+              "link_ids": []
+            },
+            {
+              "section": "connection",
+              "statement": "Another account gave the same UPI ID.",
+              "observation_ids": [],
+              "link_ids": [
+                "00000009-0000-4000-8000-000000000000"
+              ]
+            }
+          ],
+          "open_questions": [
+            "எந்த நகரம் சரி?"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ownership claim",
+      "reason": "a finding cannot claim ownership or identity",
+      "data": {
+        "request": {
+          "schema_version": "1",
+          "environment": "simulated",
+          "snapshot_id": "00000060-0000-4000-8000-000000000000",
+          "account_id": "000000a1-0000-4000-8000-000000000000",
+          "observations": [
+            {
+              "observation_id": "00000050-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "upi_id",
+              "raw_value": "demo.seller@examplebank",
+              "normalized_value": "demo.seller@examplebank",
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000052-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "சென்னை",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            },
+            {
+              "observation_id": "00000053-0000-4000-8000-000000000000",
+              "account_id": "000000a1-0000-4000-8000-000000000000",
+              "obs_type": "location",
+              "raw_value": "Mumbai 😀",
+              "normalized_value": null,
+              "claim_type": "claimed",
+              "polarity": "affirmed",
+              "speaker_role": "participant"
+            }
+          ],
+          "links": [
+            {
+              "link_id": "00000009-0000-4000-8000-000000000000",
+              "relation_type": "shared_payment_identifier",
+              "strength": "exact",
+              "explanation": "Both accounts gave the same UPI ID."
+            }
+          ]
+        },
+        "result": {
+          "schema_version": "1",
+          "assessment": {
+            "category": "ecommerce",
+            "rationale": "Asks for payment before delivery 😀.",
+            "observation_ids": [
+              "00000050-0000-4000-8000-000000000000"
+            ]
+          },
+          "assertions": [
+            {
+              "section": "payment",
+              "statement": "He is the owner of this UPI ID.",
+              "observation_ids": [
+                "00000050-0000-4000-8000-000000000000"
+              ],
+              "link_ids": []
+            },
+            {
+              "section": "connection",
+              "statement": "Another account gave the same UPI ID.",
+              "observation_ids": [],
+              "link_ids": [
+                "00000009-0000-4000-8000-000000000000"
+              ]
+            }
+          ],
+          "open_questions": [
+            "எந்த நகரம் சரி?"
+          ]
+        }
+      }
+    }
+  ]
+}

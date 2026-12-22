@@ -5,6 +5,7 @@ description = "CyberTrace backend"
 requires-python = "==3.12.*"
 dependencies = [
     "alembic>=1.14,<2",
+    "cybertrace-contracts",
     "psycopg[binary]>=3.2,<4",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.7,<3",
@@ -19,6 +20,12 @@ dev = [
     "pytest-xdist>=3.6",
     "ruff>=0.9",
 ]
+
+[tool.uv.workspace]
+members = ["contracts"]
+
+[tool.uv.sources]
+cybertrace-contracts = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
@@ -38,7 +45,8 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "ERA", "DTZ", "T20", "PT", 
 
 [tool.mypy]
 strict = true
-files = ["cybertrace", "migrations", "tests"]
+files = ["cybertrace", "contracts/cybertrace_contracts", "migrations", "tests"]
+mypy_path = "contracts"
 explicit_package_bases = true
 
 [tool.pytest.ini_options]

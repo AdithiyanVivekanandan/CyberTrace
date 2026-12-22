@@ -1,0 +1,138 @@
+{
+  "environment": "simulated",
+  "valid": [
+    {
+      "name": "emoji before the span counts as one",
+      "data": {
+        "schema_version": "1",
+        "event_id": "00000012-0000-4000-8000-000000000000",
+        "event_revision": 1,
+        "text_sha256": "77e95148c4ea5b63d7a1fc83569b7741ee50efe842433326d12cd19592b1cfcb",
+        "source_kind": "message",
+        "page": null,
+        "start": 7,
+        "end": 17,
+        "excerpt": "9876543210"
+      }
+    },
+    {
+      "name": "Tamil excerpt",
+      "data": {
+        "schema_version": "1",
+        "event_id": "00000012-0000-4000-8000-000000000000",
+        "event_revision": 1,
+        "text_sha256": "b141f03d7acfd43709dfaa6b8bb4d62ecb609cff7887bce3010961715c7f6653",
+        "source_kind": "message",
+        "page": null,
+        "start": 6,
+        "end": 9,
+        "excerpt": "ரவி"
+      }
+    },
+    {
+      "name": "document with a page",
+      "data": {
+        "schema_version": "1",
+        "event_id": "00000012-0000-4000-8000-000000000000",
+        "event_revision": 1,
+        "text_sha256": "77e95148c4ea5b63d7a1fc83569b7741ee50efe842433326d12cd19592b1cfcb",
+        "source_kind": "document",
+        "page": 3,
+        "start": 7,
+        "end": 17,
+        "excerpt": "9876543210"
+      }
+    },
+    {
+      "name": "web page",
+      "data": {
+        "schema_version": "1",
+        "event_id": "00000012-0000-4000-8000-000000000000",
+        "event_revision": 1,
+        "text_sha256": "77e95148c4ea5b63d7a1fc83569b7741ee50efe842433326d12cd19592b1cfcb",
+        "source_kind": "web_page",
+        "page": null,
+        "start": 7,
+        "end": 17,
+        "excerpt": "9876543210"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "UTF-16 offsets",
+      "reason": "the excerpt length does not match the span",
+      "data": {
+        "schema_version": "1",
+        "event_id": "00000012-0000-4000-8000-000000000000",
+        "event_revision": 1,
+        "text_sha256": "77e95148c4ea5b63d7a1fc83569b7741ee50efe842433326d12cd19592b1cfcb",
+        "source_kind": "message",
+        "page": null,
+        "start": 7,
+        "end": 18,
+        "excerpt": "9876543210"
+      }
+    },
+    {
+      "name": "document without a page",
+      "reason": "a document source, and only that, has a page",
+      "data": {
+        "schema_version": "1",
+        "event_id": "00000012-0000-4000-8000-000000000000",
+        "event_revision": 1,
+        "text_sha256": "77e95148c4ea5b63d7a1fc83569b7741ee50efe842433326d12cd19592b1cfcb",
+        "source_kind": "document",
+        "page": null,
+        "start": 7,
+        "end": 17,
+        "excerpt": "9876543210"
+      }
+    },
+    {
+      "name": "message with a page",
+      "reason": "a document source, and only that, has a page",
+      "data": {
+        "schema_version": "1",
+        "event_id": "00000012-0000-4000-8000-000000000000",
+        "event_revision": 1,
+        "text_sha256": "77e95148c4ea5b63d7a1fc83569b7741ee50efe842433326d12cd19592b1cfcb",
+        "source_kind": "message",
+        "page": 1,
+        "start": 7,
+        "end": 17,
+        "excerpt": "9876543210"
+      }
+    },
+    {
+      "name": "negative start",
+      "reason": "greater than or equal to 0",
+      "data": {
+        "schema_version": "1",
+        "event_id": "00000012-0000-4000-8000-000000000000",
+        "event_revision": 1,
+        "text_sha256": "77e95148c4ea5b63d7a1fc83569b7741ee50efe842433326d12cd19592b1cfcb",
+        "source_kind": "message",
+        "page": null,
+        "start": -1,
+        "end": 17,
+        "excerpt": "9876543210"
+      }
+    },
+    {
+      "name": "empty excerpt",
+      "reason": "at least 1 character",
+      "data": {
+        "schema_version": "1",
+        "event_id": "00000012-0000-4000-8000-000000000000",
+        "event_revision": 1,
+        "text_sha256": "77e95148c4ea5b63d7a1fc83569b7741ee50efe842433326d12cd19592b1cfcb",
+        "source_kind": "message",
+        "page": null,
+        "start": 7,
+        "end": 7,
+        "excerpt": ""
+      }
+    }
+  ]
+}

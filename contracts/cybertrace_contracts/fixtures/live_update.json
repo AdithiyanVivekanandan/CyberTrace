@@ -1,0 +1,260 @@
+{
+  "environment": "simulated",
+  "valid": [
+    {
+      "name": "message.captured",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 1,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "message.captured",
+        "payload": {
+          "event_id": "00000010-0000-4000-8000-000000000000",
+          "thread_id": "00000006-0000-4000-8000-000000000000"
+        }
+      }
+    },
+    {
+      "name": "job.updated",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 2,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "job.updated",
+        "payload": {
+          "job_id": "00000007-0000-4000-8000-000000000000",
+          "status": "RUNNING"
+        }
+      }
+    },
+    {
+      "name": "observation.created",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 3,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "observation.created",
+        "payload": {
+          "observation_id": "00000008-0000-4000-8000-000000000000",
+          "review_state": "PENDING"
+        }
+      }
+    },
+    {
+      "name": "observation.reviewed",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 4,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "observation.reviewed",
+        "payload": {
+          "observation_id": "00000008-0000-4000-8000-000000000000",
+          "review_state": "ACCEPTED"
+        }
+      }
+    },
+    {
+      "name": "link.revised",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 5,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "link.revised",
+        "payload": {
+          "link_id": "00000009-0000-4000-8000-000000000000",
+          "revision": 2,
+          "status": "PENDING"
+        }
+      }
+    },
+    {
+      "name": "link.reviewed",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 6,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "link.reviewed",
+        "payload": {
+          "link_id": "00000009-0000-4000-8000-000000000000",
+          "revision": 2,
+          "status": "REJECTED"
+        }
+      }
+    },
+    {
+      "name": "proposal.held",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 7,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "proposal.held",
+        "payload": {
+          "proposal_id": "0000000a-0000-4000-8000-000000000000",
+          "status": "NEEDS_REVIEW"
+        }
+      }
+    },
+    {
+      "name": "proposal.updated",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 8,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "proposal.updated",
+        "payload": {
+          "proposal_id": "0000000a-0000-4000-8000-000000000000",
+          "status": "ALLOWED"
+        }
+      }
+    },
+    {
+      "name": "engagement.changed",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 9,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "engagement.changed",
+        "payload": {
+          "engagement_id": "00000004-0000-4000-8000-000000000000",
+          "mode": "PAUSING",
+          "epoch": 3
+        }
+      }
+    },
+    {
+      "name": "dispatch.updated",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 10,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "dispatch.updated",
+        "payload": {
+          "dispatch_id": "0000000b-0000-4000-8000-000000000000",
+          "status": "UNKNOWN"
+        }
+      }
+    },
+    {
+      "name": "connection.changed",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 11,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "connection.changed",
+        "payload": {
+          "connection_id": "00000002-0000-4000-8000-000000000000",
+          "auth_state": "SIMULATED"
+        }
+      }
+    },
+    {
+      "name": "report.ready",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 12,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "report.ready",
+        "payload": {
+          "report_id": "0000000c-0000-4000-8000-000000000000"
+        }
+      }
+    },
+    {
+      "name": "alert",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 13,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "alert",
+        "payload": {
+          "code": "MODEL_TIMEOUT"
+        }
+      }
+    },
+    {
+      "name": "engagement.changed without an epoch",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 14,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "engagement.changed",
+        "payload": {
+          "engagement_id": "00000004-0000-4000-8000-000000000000",
+          "mode": "PAUSED"
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "payload without its status",
+      "reason": "Field required",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 1,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "job.updated",
+        "payload": {
+          "job_id": "00000007-0000-4000-8000-000000000000"
+        }
+      }
+    },
+    {
+      "name": "unknown type",
+      "reason": "does not match any of the expected tags",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 1,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "user.typing",
+        "payload": {}
+      }
+    },
+    {
+      "name": "message text in the payload",
+      "reason": "Extra inputs are not permitted",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 1,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "message.captured",
+        "payload": {
+          "event_id": "00000010-0000-4000-8000-000000000000",
+          "thread_id": null,
+          "text": "hello"
+        }
+      }
+    },
+    {
+      "name": "sequence starts at 1",
+      "reason": "greater than or equal to 1",
+      "data": {
+        "schema_version": "1",
+        "case_id": "00000003-0000-4000-8000-000000000000",
+        "seq": 0,
+        "at": "2026-12-21T10:30:00Z",
+        "event_type": "alert",
+        "payload": {
+          "code": "X"
+        }
+      }
+    }
+  ]
+}

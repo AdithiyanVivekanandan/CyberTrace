@@ -1,0 +1,151 @@
+{
+  "$defs": {
+    "NavigatorRequest": {
+      "additionalProperties": false,
+      "description": "A structured summary of the open page. Its labels are untrusted data.",
+      "properties": {
+        "elements": {
+          "items": {
+            "$ref": "#/$defs/PageElement"
+          },
+          "maxItems": 500,
+          "title": "Elements",
+          "type": "array"
+        },
+        "environment": {
+          "enum": [
+            "authorized_test",
+            "simulated"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "message": {
+          "description": "The approved text that fill types",
+          "maxLength": 20000,
+          "title": "Message",
+          "type": "string"
+        },
+        "objective": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "environment",
+        "objective",
+        "message",
+        "elements"
+      ],
+      "title": "NavigatorRequest",
+      "type": "object"
+    },
+    "NavigatorResult": {
+      "additionalProperties": false,
+      "description": "The navigator picks an element. It never supplies an address or text of its own.",
+      "properties": {
+        "action": {
+          "enum": [
+            "click",
+            "fill",
+            "submit",
+            "wait",
+            "finish",
+            "escalate"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "element_ref": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Element Ref"
+        },
+        "reason_code": {
+          "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+          "title": "Reason Code",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "action",
+        "element_ref",
+        "reason_code"
+      ],
+      "title": "NavigatorResult",
+      "type": "object"
+    },
+    "PageElement": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 500,
+          "title": "Label",
+          "type": "string"
+        },
+        "ref": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "button",
+            "link",
+            "text_input",
+            "select",
+            "checkbox",
+            "text"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "role",
+        "label"
+      ],
+      "title": "PageElement",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/NavigatorRequest"
+    },
+    "result": {
+      "$ref": "#/$defs/NavigatorResult"
+    }
+  },
+  "required": [
+    "request",
+    "result"
+  ],
+  "title": "NavigatorExchange",
+  "type": "object"
+}

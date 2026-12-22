@@ -1,0 +1,79 @@
+{
+  "environment": "simulated",
+  "valid": [
+    {
+      "name": "conflict",
+      "data": {
+        "error": {
+          "code": "EPOCH_CONFLICT",
+          "message": "This engagement changed. Reload and try again.",
+          "details": {
+            "current_epoch": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "login",
+      "data": {
+        "error": {
+          "code": "LOGIN_FAILED",
+          "message": "Email or password is wrong.",
+          "details": {}
+        }
+      }
+    },
+    {
+      "name": "validation",
+      "data": {
+        "error": {
+          "code": "VALIDATION_FAILED",
+          "message": "Some fields are invalid.",
+          "details": {
+            "fields": [
+              {
+                "field": "title",
+                "problem": "Field required"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknown code",
+      "reason": "Input should be 'BAD_REQUEST'",
+      "data": {
+        "error": {
+          "code": "OOPS",
+          "message": "x",
+          "details": {}
+        }
+      }
+    },
+    {
+      "name": "no details",
+      "reason": "Field required",
+      "data": {
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        }
+      }
+    },
+    {
+      "name": "extra field",
+      "reason": "Extra inputs are not permitted",
+      "data": {
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Not found.",
+          "details": {}
+        },
+        "trace": "line 1"
+      }
+    }
+  ]
+}

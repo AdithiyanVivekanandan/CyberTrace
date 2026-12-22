@@ -1,0 +1,224 @@
+{
+  "additionalProperties": false,
+  "description": "One stored event. A repeated delivery has the same event_id; an edit has a new revision.",
+  "properties": {
+    "artifact_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Artifact Ids",
+      "type": "array"
+    },
+    "captured_at": {
+      "format": "date-time",
+      "title": "Captured At",
+      "type": "string"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Case Id"
+    },
+    "connection_id": {
+      "format": "uuid",
+      "title": "Connection Id",
+      "type": "string"
+    },
+    "direction": {
+      "enum": [
+        "inbound",
+        "outbound",
+        "none"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "engagement_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Engagement Id"
+    },
+    "environment": {
+      "enum": [
+        "authorized_test",
+        "simulated"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "message_received",
+        "message_edited",
+        "message_deleted",
+        "delivery_status",
+        "page_snapshot",
+        "web_reply_received",
+        "outbound_intent",
+        "outbound_result",
+        "document_uploaded"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "origin": {
+      "enum": [
+        "participant",
+        "bot",
+        "investigator",
+        "system",
+        "simulation"
+      ],
+      "title": "Origin",
+      "type": "string"
+    },
+    "provider": {
+      "enum": [
+        "telegram",
+        "whatsapp",
+        "messenger",
+        "instagram",
+        "x",
+        "website",
+        "simulated",
+        "upload"
+      ],
+      "title": "Provider",
+      "type": "string"
+    },
+    "provider_event_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Provider Event Id",
+      "type": "string"
+    },
+    "provider_message_ref": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Provider Message Ref"
+    },
+    "provider_thread_ref": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Provider Thread Ref"
+    },
+    "provider_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Provider Time"
+    },
+    "receipt_id": {
+      "format": "uuid",
+      "title": "Receipt Id",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "text": {
+      "anyOf": [
+        {
+          "maxLength": 1000000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Text"
+    },
+    "text_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Text Sha256"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_id",
+    "receipt_id",
+    "tenant_id",
+    "connection_id",
+    "case_id",
+    "engagement_id",
+    "environment",
+    "provider",
+    "kind",
+    "provider_event_id",
+    "provider_thread_ref",
+    "provider_message_ref",
+    "revision",
+    "direction",
+    "origin",
+    "provider_time",
+    "captured_at",
+    "text",
+    "text_sha256",
+    "artifact_ids"
+  ],
+  "title": "NormalizedEvent",
+  "type": "object"
+}
