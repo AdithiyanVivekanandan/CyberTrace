@@ -28,6 +28,7 @@ from tests.integration.capture.conftest import (
     update,
 )
 from tests.integration.scene import Scene, add_scene
+from tests.processes import wait_until
 
 
 def rejections(scene: Scene) -> list[tuple[str, int, bytes, bool, str | None]]:
@@ -165,6 +166,26 @@ def test_it5_duplicates_at_the_same_moment(capture_url: str, telegram_scene: Sce
     with ThreadPoolExecutor(5) as pool:
         assert list(pool.map(deliver, range(5))) == [200] * 5
     assert counts(telegram_scene) == stored(receipts=5, events=1)
+
+
+def test_it5_two_deliveries_that_overlap(capture_url: str, telegram_scene: Scene) -> None:
+    """Both are inside their transaction, before the insert, at the same time."""
+    connection_id = telegram_scene.connection_id
+    waiting = "SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted"
+    with (
+        telegram_scene.evidence_db() as admin,
+        telegram_scene.evidence_db() as observer,
+        ThreadPoolExecutor(2) as pool,
+    ):
+        with admin.transaction():
+            admin.execute("LOCK TABLE capture.events IN SHARE MODE")  # Reads work, inserts wait.
+            answers = [
+                pool.submit(post_update, capture_url, connection_id, body)
+                for body in (update(1), update(1))
+            ]
+            wait_until(lambda: observer.execute(waiting).fetchone() == (2,))
+        assert [answer.result(timeout=20).status_code for answer in answers] == [200, 200]
+    assert counts(telegram_scene) == stored(receipts=2, events=1)
 
 
 def test_it6_a_mixed_batch_keeps_only_what_is_in_scope(
