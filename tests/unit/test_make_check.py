@@ -17,6 +17,7 @@ GATES = [
     "pytest",
     "check_frozen.sh",
     "db_check.sh",
+    "db_check_migrated.sh",
     "dependency_audit.sh",
     "secret_scan.sh",
 ]

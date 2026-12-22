@@ -1,7 +1,7 @@
 SHELL := /bin/bash
-GATES := lint format types test frozen database audit secrets
+GATES := lint format types test frozen database database-migrated audit secrets
 .DEFAULT_GOAL := check
-.PHONY: check sync up down fmt $(GATES)
+.PHONY: check sync up down migrate logins fmt $(GATES)
 
 # Runs every gate, four at a time, reports all failures, and fails if any gate failed.
 check:
@@ -21,13 +21,16 @@ types: sync
 	uv run --no-sync mypy
 
 test: sync
-	uv run --no-sync pytest
+	uv run --no-sync pytest --numprocesses=4
 
 frozen:
 	bash scripts/check_frozen.sh
 
 database:
 	bash scripts/db_check.sh
+
+database-migrated: sync
+	bash scripts/db_check_migrated.sh
 
 audit: sync
 	bash scripts/dependency_audit.sh
@@ -44,3 +47,11 @@ up:
 
 down:
 	docker compose down
+
+# Builds or upgrades both databases of `make up` and sets up the logins. Safe to repeat.
+migrate: sync
+	uv run --no-sync --env-file .env python -m cybertrace.db.migrate
+
+# Prints every runtime login with its roles, from a throwaway server, and checks them.
+logins: sync
+	uv run --no-sync pytest --quiet tests/integration/test_logins.py -k expected_access
