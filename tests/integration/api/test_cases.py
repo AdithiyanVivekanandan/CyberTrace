@@ -199,14 +199,14 @@ def test_a_repeat_is_refused_after_access_is_gone(
     api: Api, people: People, world: World, change: str, code: str
 ) -> None:
     path = world.path("/v1/cases/{case_id}/leads")
-    member = people.tokens["member"]
-    assert send(api, member, "POST", path, LEAD, key="k").status_code == 201
+    member, key = people.tokens["member"], str(uuid4())
+    assert send(api, member, "POST", path, LEAD, key=key).status_code == 201
     with api.admin() as admin:
         admin.execute(
             f"UPDATE control.case_members SET {change} WHERE case_id = %s AND user_id = %s",  # noqa: S608 - fixed text
             (world.case_id, people.users["member"].user_id),
         )
-    check_error(send(api, member, "POST", path, LEAD, key="k"), 403, code)
+    check_error(send(api, member, "POST", path, LEAD, key=key), 403, code)
 
 
 def test_two_commands_at_once_apply_once(api: Api, lead: str, world: World) -> None:
