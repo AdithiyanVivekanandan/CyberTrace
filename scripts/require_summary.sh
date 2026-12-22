@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Runs a command and fails unless it exits 0 and its last line says that all 162 checks passed.
+# Runs a command and fails unless it exits 0 and its last line is exactly the expected summary.
+# Usage: require_summary.sh "<expected last line>" command [arguments]
 set -eu -o pipefail
-expected="TOTAL checks=162 failed=0"
+expected=$1
+shift
 output=$(mktemp)
 trap 'rm -f "$output"' EXIT
 "$@" | tee "$output"

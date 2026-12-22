@@ -11,7 +11,7 @@ import pytest
 from pydantic import SecretStr
 
 from cybertrace.core.config import DatabaseSettings
-from cybertrace.db.logins import LOGINS
+from cybertrace.db.logins import LOGINS, Login
 from cybertrace.db.migrate import migrate
 
 START_TIMEOUT_SECONDS = 60
@@ -48,6 +48,21 @@ class PostgresServer:
                 **passwords,
             }
         )
+
+
+def connect_login(
+    server: PostgresServer, login: Login, database: str | None = None
+) -> psycopg.Connection:
+    """Connect as a runtime login, to its own database unless another is named."""
+    return psycopg.connect(
+        host="127.0.0.1",
+        port=server.port,
+        user=login.name,
+        password=f"fake-{login.name}",
+        dbname=database or login.database,
+        connect_timeout=5,
+        autocommit=True,
+    )
 
 
 def docker(*arguments: str, env: dict[str, str] | None = None) -> str:

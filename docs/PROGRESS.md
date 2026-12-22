@@ -1,12 +1,13 @@
 # Progress
 
-Current step: 02, round 1 and 2 findings fixed, waiting for re-review. Next: 03. Update this file at the end of every step.
+Current step: 03, built and waiting for review. Step 02 waits for re-review after round 3. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
 | Baseline database (revision 3) | Tested | 162 checks, `bash scripts/db_check.sh` | App-level tests IT1 to IT17 not run yet |
 | 01 Repo skeleton and quality gate | Merged after review round 3 | `make check`: 68 tests, 162 database checks, lint, types, dependency audit, secret scan | See below |
-| 02 Migrations and login users | Round 1 and 2 findings fixed, not re-reviewed | `make check`: 120 tests, 162 checks on the raw files and on both Alembic orders | See below |
+| 02 Migrations and login users | Round 1 to 3 findings fixed, not re-reviewed | `make check`: 120 tests, 162 checks on the raw files and on both Alembic orders | See below |
+| 03 Revision 4 schema additions | Built, not reviewed | 71 SQL checks in `db/tests` on both Alembic orders, `tests/integration/test_revision_4.py`, and the 162 baseline checks on the upgraded databases | See below |
 
 ## Step 01
 
@@ -47,3 +48,22 @@ Limits
 - Any login can still connect to the empty `postgres` database. It holds no case data.
 - Removing a login from `cybertrace/db/logins.py` does not delete it from an existing server.
 - An error reporter that records local variables would still capture input. Keep that option off.
+
+## Step 03
+
+New tables, all in `control` with row-level security forced:
+
+| Table | Read | Write |
+| --- | --- | --- |
+| `approved_sources` | API (members of the case), services | API inserts requests; approve and revoke only through functions |
+| `sessions` | nobody directly | only through the three session functions, API only |
+| `idempotency_keys` | API, own rows | API, own rows; a stored response cannot be replaced |
+
+Tested
+- Every new rule has a passing and a failing case.
+- One correlation run per case: with two real connections, and with six workers racing for 25 rounds. Another case and other job types are never blocked.
+- Upgrading a revision 3 database keeps its data.
+
+Not tested
+- Upgrading a large database. The new checks scan existing rows, which is quick at demo scale.
+- No code uses these tables yet. Relay routing for `document_uploaded` arrives with step 15.

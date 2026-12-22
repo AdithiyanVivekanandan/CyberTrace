@@ -84,8 +84,8 @@ def alembic_config(settings: DatabaseSettings, database: Database) -> Config:
     return config
 
 
-def upgrade(settings: DatabaseSettings, database: Database) -> None:
-    command.upgrade(alembic_config(settings, database), "head")
+def upgrade(settings: DatabaseSettings, database: Database, revision: str = "head") -> None:
+    command.upgrade(alembic_config(settings, database), revision)
 
 
 def migrate(settings: DatabaseSettings) -> None:

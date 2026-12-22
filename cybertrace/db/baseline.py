@@ -1,10 +1,10 @@
-"""Applies the frozen baseline SQL files exactly as they are."""
+"""Applies the SQL files: the frozen baseline exactly as it is, then the later migrations."""
 
 import hashlib
 from pathlib import Path
 
 import psycopg
-from sqlalchemy import Connection
+from sqlalchemy import Connection, text
 
 from cybertrace.db.errors import MigrationError
 
@@ -49,7 +49,17 @@ def apply_baseline(bind: Connection, file: str, schema: str, tree: str, revision
         pooled.close()
 
 
-def refuse_downgrade() -> None:
+def run_sql_file(bind: Connection, path: str) -> None:
+    """Run a migration's SQL file inside Alembic's transaction, so it commits with the version."""
+    bind.execute(text("SELECT 1"))  # Opens the transaction that the driver call below joins.
+    connection = bind.connection.driver_connection
+    if not isinstance(connection, psycopg.Connection):
+        raise MigrationError("migrations need the psycopg driver")
+    connection.execute((ROOT / path).read_bytes())
+
+
+def refuse_downgrade(revision: str) -> None:
     raise MigrationError(
-        "Revision one has no downgrade. Restore a backup, or drop the database and migrate again."
+        f"{revision} has no downgrade, because it could delete evidence or case data. "
+        "Restore a backup, or drop the database and migrate again."
     )

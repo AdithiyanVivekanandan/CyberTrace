@@ -15,4 +15,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    refuse_downgrade()
+    refuse_downgrade(revision)

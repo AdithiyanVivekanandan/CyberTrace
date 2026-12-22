@@ -9,7 +9,7 @@ import pytest
 from cybertrace.db.errors import LoginError
 from cybertrace.db.logins import LOGINS, Login
 from cybertrace.db.migrate import migrate
-from tests.conftest import PostgresServer, start_postgres
+from tests.conftest import PostgresServer, connect_login, start_postgres
 
 # login: (direct roles, inherited roles, databases, statement timeout, idle transaction timeout)
 EXPECTED = {
@@ -45,18 +45,6 @@ SELECT l.rolname,
 """
 
 
-def connect(server: PostgresServer, login: Login, database: str) -> psycopg.Connection:
-    return psycopg.connect(
-        host="127.0.0.1",
-        port=server.port,
-        user=login.name,
-        password=f"fake-{login.name}",
-        dbname=database,
-        connect_timeout=5,
-        autocommit=True,
-    )
-
-
 def test_every_login_has_exactly_the_expected_access(
     migrated_server: PostgresServer, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -85,19 +73,19 @@ def test_login_works_in_its_own_database_only(
     migrated_server: PostgresServer, login: Login
 ) -> None:
     other = "case_db" if login.database == "evidence_db" else "evidence_db"
-    with connect(migrated_server, login, login.database) as connection:
+    with connect_login(migrated_server, login) as connection:
         statement = connection.execute("SHOW statement_timeout").fetchone()
         idle = connection.execute("SHOW idle_in_transaction_session_timeout").fetchone()
     assert (statement, idle) == ((EXPECTED[login.name][3],), (EXPECTED[login.name][4],))
     with pytest.raises(psycopg.OperationalError, match="permission denied for database"):
-        connect(migrated_server, login, other)
+        connect_login(migrated_server, login, other)
 
 
 def test_statement_timeout_stops_a_slow_query(migrated_server: PostgresServer) -> None:
     capture = next(login for login in LOGINS if login.name == "case_capture")
     started = time.monotonic()
     with (
-        connect(migrated_server, capture, "case_db") as connection,
+        connect_login(migrated_server, capture, "case_db") as connection,
         pytest.raises(psycopg.errors.QueryCanceled),
     ):
         connection.execute("SELECT pg_sleep(20)")
@@ -126,7 +114,7 @@ def test_rerun_ends_sessions_that_lost_access_and_refuses_indirect_access() -> N
         settings = server.settings()
         migrate(settings)
         admin.execute("GRANT CONNECT ON DATABASE case_db TO PUBLIC")
-        intruder = connect(server, relay, "case_db")
+        intruder = connect_login(server, relay, "case_db")
         migrate(settings)
         with pytest.raises(psycopg.OperationalError):
             intruder.execute("SELECT 1")

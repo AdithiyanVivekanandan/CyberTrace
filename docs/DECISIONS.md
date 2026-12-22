@@ -2,6 +2,10 @@
 
 Newest first. One entry per decision: date, choice, reason, how to reverse it.
 
+- 2026-12-22: Uploaded documents and approved web pages may name a case without a route (`events_routed_ck`, kinds `document_uploaded` and `page_snapshot`). Revision 3 required a route, but these belong to no conversation, so they could not be stored. Messages still need one.
+- 2026-12-22: Document findings reuse `intel.observations`. Their source carries `source_kind` and `page`. No separate table.
+- 2026-12-22: Sources are requested by a lead or member, approved by the lead only, and revoked by a lead or member. Approval and revocation go through definer functions.
+- 2026-12-22: No runtime role can read `control.sessions`. The API uses `create_session`, `resolve_session` and `revoke_session`, and stores only a SHA-256 of the token.
 - 2026-12-22: Database errors raised through a pool hold only the type, SQLSTATE and constraint name, because PostgreSQL can quote rejected input. Map errors by SQLSTATE, never by message. See `remove_error_text` in `cybertrace/db/engines.py`.
 - 2026-12-22: `ct_relay` exists in both databases, so a role alone does not keep a login in one database. Public connect rights are removed and each login may connect to its own database only.
 - 2026-12-22: Database access is async (SQLAlchemy with psycopg), because requests are cancelled and workers send heartbeats while an agent runs. Open case_db transactions only through `cybertrace/db/transactions.py`.
