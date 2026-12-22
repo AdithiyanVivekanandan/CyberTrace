@@ -5,7 +5,7 @@
 # ones, because Alembic has already applied the real files.
 set -eu -o pipefail
 cd "$(dirname "$0")/.."
-later_checks=103 # Update with every check added to db/tests, so a test that stops early is noticed.
+later_checks=109 # Update with every check added to db/tests, so a test that stops early is noticed.
 
 check_order() (
   container=$(docker run --detach --init --label cybertrace.purpose=test --publish 127.0.0.1::5432 \
