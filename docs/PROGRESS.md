@@ -1,12 +1,12 @@
 # Progress
 
-Current step: 02, built and waiting for review. Next: 03. Update this file at the end of every step.
+Current step: 02, round 1 findings fixed, waiting for re-review. Next: 03. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
 | Baseline database (revision 3) | Tested | 162 checks, `bash scripts/db_check.sh` | App-level tests IT1 to IT17 not run yet |
 | 01 Repo skeleton and quality gate | Merged after review round 3 | `make check`: 68 tests, 162 database checks, lint, types, dependency audit, secret scan | See below |
-| 02 Migrations and login users | Built, not reviewed | `make check`: 103 tests, 162 checks on the raw files and on both Alembic orders | See below |
+| 02 Migrations and login users | Round 1 findings fixed, not re-reviewed | `make check`: 114 tests, 162 checks on the raw files and on both Alembic orders | See below |
 
 ## Step 01
 
@@ -31,6 +31,9 @@ Tested
 - Running again, rebuilding one database on a server that already has the roles, and simultaneous runs all work.
 - A failed baseline leaves no schema and no version. An interrupted run is refused with instructions.
 - Every runtime login has one direct role, one database, no powerful attribute, and its timeouts. `make logins` prints the table.
+- A new database accepts no connections until public access is gone. A rerun removes old connect grants, ends sessions that lost access, and refuses access through a group role.
+- Database errors from the pools keep their type and SQLSTATE but no text, so rejected input cannot leak.
+- A held migration lock stops a run after 60 seconds with a clear message.
 - IT13: 720 mixed requests for two users and two cases, 20 at a time, through a pool of two, with errors, cancellations and requests without context. Breaking the transaction helper by hand made it fail.
 - By hand in a fresh clone: `make up`, `make migrate` twice, a password rotation, and no password in PostgreSQL's log.
 

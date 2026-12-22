@@ -2,6 +2,7 @@
 
 Newest first. One entry per decision: date, choice, reason, how to reverse it.
 
+- 2026-12-22: Database errors raised through a pool hold only the type, SQLSTATE and constraint name, because PostgreSQL can quote rejected input. Map errors by SQLSTATE, never by message. See `remove_error_text` in `cybertrace/db/engines.py`.
 - 2026-12-22: `ct_relay` exists in both databases, so a role alone does not keep a login in one database. Public connect rights are removed and each login may connect to its own database only.
 - 2026-12-22: Database access is async (SQLAlchemy with psycopg), because requests are cancelled and workers send heartbeats while an agent runs. Open case_db transactions only through `cybertrace/db/transactions.py`.
 - 2026-12-22: Migrations run as the superuser, as the baseline SQL says, not as owner roles as design 02 says. This keeps the result identical to the tested files.

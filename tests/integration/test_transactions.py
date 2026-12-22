@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+import traceback
 from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
 from dataclasses import replace
@@ -21,6 +22,7 @@ from tests.conftest import PostgresServer
 ANN, BEN = uuid4(), uuid4()
 ANN_CASE, BEN_CASE = uuid4(), uuid4()
 ROUNDS = 60
+PLANTED = "planted-value"  # A constant, so tracebacks do not quote it from this file.
 
 
 @pytest.fixture(scope="module")
@@ -207,20 +209,44 @@ def wait_until_gone(server: PostgresServer, backend: int) -> None:
             time.sleep(0.02)
 
 
-def test_errors_do_not_contain_parameter_values(cases: PostgresServer) -> None:
-    async def run() -> str:
+@pytest.mark.parametrize(
+    ("statement", "sqlstate"),
+    [
+        ("SELECT CAST(:value AS integer)", "22P02"),
+        ("SELECT CAST(:value AS uuid)", "22P02"),
+        ("INSERT INTO control.tenants (name) VALUES (:value)", "42501"),
+    ],
+)
+def test_errors_keep_the_sqlstate_but_no_input(
+    cases: PostgresServer, statement: str, sqlstate: str
+) -> None:
+    async def run(helper: bool) -> DBAPIError:
+        async with pool(cases, "case_api") as engine:
+            context = user_transaction(engine, ANN) if helper else engine.begin()
+            with pytest.raises(DBAPIError) as caught:
+                async with context as connection:
+                    await connection.execute(text(statement), {"value": PLANTED})
+            return caught.value
+
+    for helper in (True, False):
+        error = asyncio.run(run(helper))
+        assert PLANTED not in "".join(traceback.format_exception(error))
+        assert getattr(error.orig, "sqlstate", None) == sqlstate
+        assert sqlstate in str(error)
+
+
+def test_custom_sqlstate_reaches_the_caller(cases: PostgresServer) -> None:
+    async def run() -> DBAPIError:
         async with pool(cases, "case_api") as engine:
             with pytest.raises(DBAPIError) as caught:
-                async with user_transaction(engine, ANN) as connection:
+                async with user_transaction(engine, BEN) as connection:
                     await connection.execute(
-                        text("SELECT 1/0 WHERE :value <> ''"),
-                        {"value": "planted-value"},
+                        text("SELECT control.grant_membership(:case, :user, 'member')"),
+                        {"case": ANN_CASE, "user": BEN},
                     )
-            return str(caught.value)
+            return caught.value
 
-    message = asyncio.run(run())
-    assert "division by zero" in message
-    assert "planted-value" not in message
+    assert getattr(asyncio.run(run()).orig, "sqlstate", None) == "CT403"
 
 
 def test_each_process_gets_only_its_own_pools(migrated_server: PostgresServer) -> None:
