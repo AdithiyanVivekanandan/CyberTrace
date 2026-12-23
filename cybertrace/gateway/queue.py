@@ -52,7 +52,7 @@ class CallQueue:
         try:
             await turn
         except asyncio.CancelledError:
-            if turn.done() and not turn.cancelled():
+            if turn.done() and not turn.cancelled() and turn.exception() is None:
                 self.release()  # The slot was handed over just before the cancellation.
             raise
         finally:
