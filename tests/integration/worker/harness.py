@@ -125,7 +125,6 @@ def run_now(scene: Scene) -> None:
 
 
 def forget_jobs(server: PostgresServer) -> None:
-    """Other tests leave jobs behind. A worker would claim them."""
     with server.connect_as_superuser(Database.CASE) as admin:
         admin.execute(
             "UPDATE work.jobs SET status = 'COMPLETE', lease_token = NULL, lease_until = NULL"
