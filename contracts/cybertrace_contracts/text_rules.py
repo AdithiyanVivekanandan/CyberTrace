@@ -3,9 +3,8 @@
 import re
 import unicodedata
 
-LINK = re.compile(
-    r"https?:|www\.|\b[\w-]+\.(?:com|in|org|net|info|biz|io|me|ly|app|xyz|shop|store|site|online|top|link)\b"
-)
+TOP_LEVEL = "com|in|org|net|info|biz|io|me|ly|app|xyz|shop|store|site|online|top|link"
+LINK = re.compile(r"https?:|www\.|\b[\w-]+\.(?:" + TOP_LEVEL + r")\b")
 RECIPIENT = re.compile(r"\S@\w|(?<!\w)@\w{3,}|\d(?:[ ().+-]*\d){6,}")
 CREDENTIAL = re.compile(
     r"\b(?:pass ?(?:word|code|phrase)|otp|cvv|pin(?! ?code)|private key|seed phrase)\b"
@@ -44,10 +43,15 @@ SHAPES = {
 }
 
 
+def visible(text: str) -> str:
+    """Undo lookalike widths and drop invisible characters. The case of letters stays."""
+    seen = (char for char in text if unicodedata.category(char) != "Cf")
+    return unicodedata.normalize("NFKC", "".join(seen))
+
+
 def plain(text: str) -> str:
-    """Undo lookalike widths and invisible characters before looking for phrases."""
-    visible = (char for char in text if unicodedata.category(char) != "Cf")
-    return unicodedata.normalize("NFKC", "".join(visible)).lower()
+    """The text as it is compared when looking for phrases."""
+    return visible(text).lower()
 
 
 def safe_draft(text: str) -> str:

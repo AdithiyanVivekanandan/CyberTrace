@@ -45,6 +45,15 @@ class JobRun:
     def case_id(self) -> UUID:
         return self.job.case_id
 
+    @property
+    def event_id(self) -> UUID:
+        """The event that this job is about."""
+        return UUID(str(self.job.payload["event_id"]))
+
+    @property
+    def thread_id(self) -> UUID:
+        return UUID(str(self.job.payload["thread_id"]))
+
     def read(self) -> AbstractAsyncContextManager[AsyncConnection]:
         """A transaction of this case that writes nothing."""
         return service_transaction(self.engine, self.case_id)

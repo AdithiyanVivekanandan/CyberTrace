@@ -1,6 +1,7 @@
 import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import text
@@ -61,6 +62,22 @@ class EvidenceReader:
         if "denied" in results.values():
             raise EvidenceNotFoundError
         return {event_id: stored[event_id].canonical_text for event_id in event_ids}
+
+    async def deleted_at(self, event_id: UUID) -> datetime | None:
+        """When the platform deleted the message of this event, if it did."""
+        async with self.evidence.begin() as evidence:
+            result = await evidence.execute(
+                text(
+                    "SELECT max(d.captured_at) FROM capture.events o JOIN capture.events d"
+                    " ON d.connection_id = o.connection_id"
+                    " AND d.provider_thread_ref = o.provider_thread_ref"
+                    " AND d.provider_message_ref = o.provider_message_ref"
+                    " WHERE o.event_id = :event_id AND d.kind = 'message_deleted'"
+                ),
+                {"event_id": event_id},
+            )
+            found: datetime | None = result.scalar_one()
+            return found
 
     async def raise_alarm(self, case_id: UUID, event_ids: list[UUID]) -> None:
         async with service_transaction(self.case, case_id) as case:

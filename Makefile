@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 GATES := lint format types test frozen database database-migrated audit secrets
 .DEFAULT_GOAL := check
-.PHONY: check sync up down migrate logins api mock openapi gateway benchmark capture relay fmt $(GATES)
+.PHONY: check sync up down migrate logins api mock openapi gateway benchmark capture relay worker evaluate fmt $(GATES)
 
 # Runs every gate, four at a time, reports all failures, and fails if any gate failed.
 check:
@@ -71,6 +71,14 @@ capture: sync
 # Copies captured events to case_db and starts their jobs. More than one may run.
 relay: sync
 	uv run --no-sync --env-file .env python -m cybertrace.relay
+
+# Runs agent jobs. More than one may run.
+worker: sync
+	uv run --no-sync --env-file .env python -m cybertrace.worker
+
+# Prints the accuracy of extraction and of the safety filter on the labelled fixtures.
+evaluate: sync
+	uv run --no-sync python -m cybertrace.agents.evaluate
 
 # Runs the shared model gateway. It needs a model server such as `ollama serve`.
 gateway: sync

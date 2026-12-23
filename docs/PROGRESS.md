@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 10. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
+Current step: 11. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -15,6 +15,7 @@ Current step: 10. Steps 02, 03 and 05 are clean. Step 04 waits for re-review aft
 | 08 Capture, simulated and Telegram connectors | Built, not reviewed. Telegram is not live yet | `tests/integration/capture`, `tests/unit/test_connectors.py`, 15 SQL checks in `db/tests/capture_functions_case.sql` and `number_edits_evidence.sql` | See below |
 | 09 Relay and evidence reader | Built, not reviewed | `tests/integration/relay`, 6 SQL checks in `db/tests/relay_case.sql` | See below |
 | 10 Worker loop and LangGraph host | Built, not reviewed | `tests/integration/worker` | See below |
+| 11 Connect the extraction agents | Built, not reviewed; stand-in agents | `tests/integration/worker/test_extraction.py`, `tests/unit/test_normalize.py`, `tests/contract/test_team_agents.py` | See below |
 
 ## Step 01
 
@@ -204,4 +205,19 @@ Tested
 Not tested
 - A database that restarts while a job runs.
 - Old checkpoints are never deleted.
+
+## Step 11
+
+Members 2 and 3 have not delivered. `cybertrace/agents/rules.py` stands in for their extraction, document and communication agents. Replace them in `cybertrace/agents/team.py`; `tests/contract/test_team_agents.py` must then pass.
+
+Tested
+- A simulated Tamil-English message with emoji goes through capture, relay and worker and gives findings whose span and digest match the stored message.
+- A moved span, too many findings or a raising agent stores nothing, and the call is recorded.
+- Negated and example labels and document page numbers are kept. Findings of a deleted message are flagged.
+
+Measured (`make evaluate`, 2026-12-23): 22 labelled values in synthetic messages, precision 1.0, recall 0.864, labels right 1.0. The fixtures were written with the rules, and two rules were fixed against them, so this is a baseline and not a quality claim. Known misses: numbers spelled in words, "name at bank", digits split in pairs.
+
+Not tested
+- Real agents from Members 2 and 3, and any model-based extraction.
+- PDF text extraction. A document arrives here as text, with a form feed between pages.
 

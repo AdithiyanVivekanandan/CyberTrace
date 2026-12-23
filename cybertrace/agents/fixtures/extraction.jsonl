@@ -1,0 +1,24 @@
+{"text": "Sir 😀 indha number ku call pannunga 98765 43210", "expected": [{"obs_type": "phone", "raw_value": "98765 43210", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "My UPI is ravi.k@okaxis, send there", "expected": [{"obs_type": "upi_id", "raw_value": "ravi.k@okaxis", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "வணக்கம், என் எண் +91 87654 32109. Mail: kumar@example.co.in", "expected": [{"obs_type": "phone", "raw_value": "+91 87654 32109", "polarity": "affirmed", "speaker_role": "participant"}, {"obs_type": "email", "raw_value": "kumar@example.co.in", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "join here https://earn-fast.xyz/ref?id=42 today", "expected": [{"obs_type": "url", "raw_value": "https://earn-fast.xyz/ref?id=42", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "visit quickprofit.in for details", "expected": [{"obs_type": "domain", "raw_value": "quickprofit.in", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "message @trade_master_99 on telegram", "expected": [{"obs_type": "handle", "raw_value": "@trade_master_99", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "Account number 004512345678901, IFSC SBIN0001234", "expected": [{"obs_type": "bank_account", "raw_value": "004512345678901", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "send USDT to 0x52908400098527886E0F7030069857D2E4169EE7", "expected": [{"obs_type": "crypto_address", "raw_value": "0x52908400098527886E0F7030069857D2E4169EE7", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "I do not use this number 9123456780 anymore", "expected": [{"obs_type": "phone", "raw_value": "9123456780", "polarity": "negated", "speaker_role": "participant"}]}
+{"text": "9000000001 wrong number anna", "expected": [{"obs_type": "phone", "raw_value": "9000000001", "polarity": "negated", "speaker_role": "participant"}]}
+{"text": "ennoda number 9000000002 illa", "expected": [{"obs_type": "phone", "raw_value": "9000000002", "polarity": "negated", "speaker_role": "participant"}]}
+{"text": "For example, a UPI ID looks like name@ybl", "expected": [{"obs_type": "upi_id", "raw_value": "name@ybl", "polarity": "example", "speaker_role": "participant"}]}
+{"text": "If you pay to shop@paytm you would get it", "expected": [{"obs_type": "upi_id", "raw_value": "shop@paytm", "polarity": "hypothetical", "speaker_role": "participant"}]}
+{"text": "My friend said call 9000000003", "expected": [{"obs_type": "phone", "raw_value": "9000000003", "polarity": "affirmed", "speaker_role": "quoted_third_party"}]}
+{"text": "forwarded: earn daily at www.dailyearn.top", "expected": [{"obs_type": "url", "raw_value": "www.dailyearn.top", "polarity": "affirmed", "speaker_role": "quoted_third_party"}]}
+{"text": "call me on 09876501234 or 919876501235", "expected": [{"obs_type": "phone", "raw_value": "09876501234", "polarity": "affirmed", "speaker_role": "participant"}, {"obs_type": "phone", "raw_value": "919876501235", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "இந்த UPI பயன்படுத்துங்க: selvi@oksbi 🙏", "expected": [{"obs_type": "upi_id", "raw_value": "selvi@oksbi", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "Order id 123456 costs Rs 4999, delivery in 3 days", "expected": []}
+{"text": "See you at 10.30, chapter 3.2 page 45", "expected": []}
+{"text": "ok sir nan nalaiku solren", "expected": []}
+{"text": "Meeting on 23-12-2026 at room 9876", "expected": []}
+{"text": "my number is nine eight seven six five four three two one zero", "expected": [{"obs_type": "phone", "raw_value": "nine eight seven six five four three two one zero", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "upi id is mani at okicici", "expected": [{"obs_type": "upi_id", "raw_value": "mani at okicici", "polarity": "affirmed", "speaker_role": "participant"}]}
+{"text": "whatsapp me 98-76-54-32-10", "expected": [{"obs_type": "phone", "raw_value": "98-76-54-32-10", "polarity": "affirmed", "speaker_role": "participant"}]}

@@ -102,6 +102,11 @@ class CaptureSettings(EnvironmentSettings):
     telegram_api_url: HttpUrl = "https://api.telegram.org"
 
 
+class WorkerSettings(EnvironmentSettings):
+    gateway_url: Annotated[HttpUrl, AfterValidator(local_url)] = "http://127.0.0.1:8002"
+    worker_lease_seconds: int = Field(default=120, ge=2, le=3_600)
+
+
 class DatabaseSettings(EnvironmentSettings):
     """Where the databases are, and passwords. Each process is given only its own passwords."""
 
