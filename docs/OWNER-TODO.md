@@ -14,6 +14,11 @@ Telegram and one more platform have to work with consenting participants. All co
 - **Set `CYBERTRACE_INTAKE_SECRET`** to a long random value and run `make intake` next to the API and the worker. Never expose port 8004.
 - **Hand checks:** upload a normal PDF, a renamed image and a 200 MB file. Approve one real public page and compare what was stored.
 
+## Step 16: website enquiries
+- **Set `CYBERTRACE_BROWSER_SECRET`** to a long random value. Run `make browser` next to the dispatcher. Never expose port 8005.
+- **Watch both runs.** `make shops`, then `CYBERTRACE_BROWSER_HEADED=true make browser`. Create a `website` connection with `account_ref` `http://127.0.0.1:8010` (and one for `8011`), a route to `<origin>/contact` and send a manual reply. Repeat with `make shops ARGS=--changed`.
+- **A real test site is NOT LIVE.** Only our two demo shops have been visited. Use another site only with its owner's written permission.
+
 ## Open from earlier steps
 - **Telegram round trip (steps 08, 13). NOT LIVE.** Create a bot, put its token in `secrets/`, run `python -m cybertrace.admin check-connection`, send one message from a consenting participant and compare its stored digest.
 - **Phone test (step 13).** Pause, takeover, manual reply, resume, consent withdrawal, then read the audit trail.

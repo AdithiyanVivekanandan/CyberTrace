@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 16 next. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Steps 14 and 15 are not reviewed. Update this file at the end of every step.
+Current step: the second safety check next. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Steps 14, 15 and 16 are not reviewed. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -20,6 +20,7 @@ Current step: 16 next. Step 17 was built before 14. Reviews: 02 to 13 and 17 hav
 | 13 Dispatcher, pause and takeover (critical) | Built, not reviewed | `tests/integration/dispatch`, `tests/integration/api/test_dispatch_api.py`, `tests/unit/test_only_the_dispatcher_sends.py` | See below |
 | 14 Second platform and other connectors | Built with fixtures, not reviewed. **NOT LIVE** | `tests/unit/test_connector_suite.py`, `tests/integration/capture/test_platforms.py` | No platform account |
 | 15 Uploads and approved sources (critical) | Built, not reviewed | `tests/integration/intake`, `tests/unit/test_parsing.py`, `tests/unit/test_fetch.py` | Owner hand checks not done |
+| 16 Browser worker and two demo shops (critical) | Built, not reviewed | `tests/integration/browser` (real Chromium) | Owner has not watched a run |
 | 17 Review APIs and live updates | Built, self-reviewed, findings fixed | `tests/integration/api/test_review_api.py`, `test_stream.py`, `test_access.py` | See below |
 
 ## Step 01
@@ -256,7 +257,7 @@ Tested
 
 Not tested
 - A real member's package.
-- `intelligence`, `profiling`, `collection` and `browser_navigator` have a slot and no job yet (steps 15, 16, 18, 19). Their jobs stay queued.
+- `intelligence` and `profiling` have a slot and no job yet (steps 18, 19). Their jobs stay queued.
 
 ## Step 13
 
@@ -348,3 +349,28 @@ Not tested
 - The 200 MB upload and the other hand checks in `docs/OWNER-TODO.md`.
 - A process that dies between storing an original and reading it leaves a receipt that no case can see. Uploading again works.
 - One test run of 45 failed once in `tests/integration/intake`; the cause was not found. It has not recurred since the test's HTTP client stopped keeping connections.
+
+## Step 16
+
+An investigator's enquiry and the agent's approved follow-up reach a website through the same gate as chat messages. The browser is a process of its own (`make browser`) with no database; the dispatcher stores the page snapshots, screenshots and reply.
+
+Tested, with a real Chromium against two demo shops we own (a form, and a chat widget)
+- The enquiry arrives once and the reply is recorded, on both shops, before and after a layout change, with no selector written for either (IT12).
+- A CAPTCHA page and a login page stop the visit; nothing is filled or sent, and what was seen is stored (IT15).
+- Images, frames, scripts, fetch, popups, prefetch, websockets, redirects, form targets, WebRTC and WebTransport do not reach another origin.
+- Killing the browser process, or Chromium alone, after the shop got the form gives UNKNOWN, holds the thread and sends nothing again.
+- Pause and missing `web_enquiry` or `web_chat` cancel a waiting enquiry. A route must be a page of the connection's origin.
+
+Not tested
+- **Only our own demo shops.** No third-party site, and no HTTPS site: over HTTPS the proxy checks host and port only.
+- A navigator from a team member. The stand-in is rule-based.
+- A visible window (`CYBERTRACE_BROWSER_HEADED`). DNS lookups made for a page's hints.
+
+Limits
+- One visit per message. A reply that comes after about ten seconds, or later in a chat, is not read.
+- New text on the page after sending is recorded as the reply, also if it is only a thank-you note.
+- A form that requires a name or an address as well is not filled: the send fails as `NOT_SUBMITTED`.
+- A login form in a page's header, or an invisible CAPTCHA badge, stops the visit too.
+- A pause cancels enquiries that are waiting. One already in the browser can still be sent within its 90 seconds.
+- Text inside a shadow DOM is not read.
+

@@ -31,8 +31,18 @@ The request and result types are in `contracts/cybertrace_contracts/agents.py`, 
 | `conversation` | `ConversationRequest` → `ConversationResult` | Yes, for the newest message | A proposal, checked by the safety filter and policy |
 | `intelligence` | `IntelligenceRequest` → `IntelligenceResult` | **Not yet** (step 18) | |
 | `profiling` | `ProfilingRequest` → `ProfilingResult` | **Not yet** (step 19) | |
-| `collection` | `CollectionRequest` → `MentionsResult` | **Not yet** (step 15) | |
-| `browser_navigator` | `NavigatorRequest` → `NavigatorResult` | **Not yet** (step 16) | |
+| `collection` | `CollectionRequest` → `MentionsResult` | Yes, for fetched pages of approved sources | Observations with their spans |
+| `browser_navigator` | `NavigatorRequest` → `NavigatorResult` | Yes, at each step of a website visit | The actions, in the evidence of the send |
+
+### The navigator
+
+It runs in the browser process, so install its package there and set `CYBERTRACE_AGENTS` for `make browser` too. It is asked again after each action, with the controls now on the page:
+
+- A field it has filled has `[filled]` after its label. A control it has pressed has `[tried]`.
+- Once something is filled, its next `click` or `submit` on a control sends the message and ends the visit.
+- `escalate` or `finish` without a filled field stops the visit; `reason_code` says why on the dashboard.
+- It cannot type anything but `message`, open an address or go on after a CAPTCHA or login.
+- The whole visit has 90 seconds, and at most eight actions.
 
 ## Rules
 

@@ -82,6 +82,13 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-23: Only single pages are fetched (`page` scope), on ports 80 and 443, and only HTML or plain text. Nothing crawls a site.
 - 2026-12-23: PDF text is read with `pypdf`, in a child process with no environment and limits on memory, time and output.
 - 2026-12-23: Disconnecting the uploads or pages connection does not turn intake off. Removing the intake secret does.
+- 2026-12-23: The browser is a process with its own secret and no database. The dispatcher asks it for one visit and stores what comes back; the `browser_session` job type is not used.
+- 2026-12-23: The browser reaches the network only through a proxy of its own that forwards to the connection's origin. WebRTC may use proxied UDP only.
+- 2026-12-23: A website connection's `account_ref` is its origin and it needs no secret, so it starts `CONNECTED`. A route's thread is a page of that origin, and making the route opens the thread.
+- 2026-12-23: A person's message to a website is `web_form` and needs `web_enquiry`; the agent's is `web_chat`, needs `web_chat` and passes every check a chat reply does.
+- 2026-12-23: A website send is accepted only if the site was seen to take a request that carried the message, failed only if nothing left the browser, and otherwise unknown.
+- 2026-12-23: What the navigator did is kept in the send's result evidence, not in `work.agent_runs`, which needs a job.
+- 2026-12-23: The stand-in navigator is rule-based and knows no particular shop.
 
 Open
 - Reuse the existing FastAPI and Qwen code, or start clean. This kit assumes clean.
