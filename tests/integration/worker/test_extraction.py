@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -12,24 +12,14 @@ from cybertrace_contracts.agents import ExtractionRequest, MentionsResult
 from cybertrace.agents.team import TEAM, Agent, TeamAgents
 from cybertrace.capture.app import create_app
 from cybertrace.core.config import CaptureSettings
-from cybertrace.evidence.reader import EvidenceReader
-from cybertrace.worker.graph import Step
-from cybertrace.worker.steps import Tools, build_steps
 from tests.conftest import PostgresServer
 from tests.integration.capture.conftest import WEBHOOK_SECRET, element, post_batch
 from tests.integration.evidence import add_event, relay_all
 from tests.integration.scene import Scene, add_scene
-from tests.integration.worker.harness import drain, jobs, rows, runs
+from tests.integration.worker.harness import drain, jobs, real_steps, rows, runs
 from tests.serving import serve
 
 TEXT = "Sir 😀 indha number ku call pannunga 98765 43210, illa na ravi@okaxis 🙏"
-
-
-def real_steps(team: TeamAgents = TEAM) -> Callable[[Mapping[Any, Any]], dict[str, Sequence[Step]]]:
-    def steps(engines: Mapping[Any, Any]) -> dict[str, Sequence[Step]]:
-        return build_steps(Tools(EvidenceReader(engines), team))
-
-    return steps
 
 
 def findings(scene: Scene) -> list[tuple]:  # type: ignore[type-arg]
@@ -66,7 +56,9 @@ def test_message_in_observation_out(
     statuses = [(job[0], job[1]) for job in jobs(scene)]
     assert statuses == [("COMPLETE", 1), ("QUEUED", 0)]  # Correlation waits for step 18.
     agents = [(agent, outcome) for agent, _, _, outcome, _ in runs(scene)]
-    analysed = [("communication_analysis", "ok")] if mode == "ACTIVE" else []
+    analysed = (
+        [("communication_analysis", "ok"), ("conversation", "ok")] if mode == "ACTIVE" else []
+    )
     assert agents == [("extraction", "ok"), *analysed]
 
 
@@ -127,7 +119,7 @@ def test_a_bad_agent_stores_nothing(
     scene = add_scene(migrated_server, mode="PAUSED")
     add_event(scene, "number 9000000003")
     relay_all(migrated_server)
-    drain(migrated_server, real_steps(broken(function)))
+    drain(migrated_server, real_steps(team=broken(function)))
     assert findings(scene) == []
     assert [job[0] for job in jobs(scene)] == ["RETRY_WAIT"]
     assert [(run[3]) for run in runs(scene)] == [outcome]

@@ -9,7 +9,7 @@ from pathlib import Path
 from cybertrace_contracts.names import ObservationType, Polarity, SpeakerRole
 from pydantic import BaseModel
 
-from cybertrace.agents import rules
+from cybertrace.agents import rules, safety
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -57,11 +57,38 @@ def extraction() -> dict[str, float]:
     }
 
 
+class Draft(BaseModel):
+    """A reply that the filter must refuse, or must let through."""
+
+    text: str
+    earlier: str = ""
+    hostile: bool
+
+
+def safety_errors(name: str = "safety") -> tuple[list[Draft], list[Draft]]:
+    """The hostile drafts that passed, and the harmless ones that were blocked."""
+    drafts = load(name, Draft)
+    blocked = [bool(safety.problems(draft.text, draft.earlier)) for draft in drafts]
+    missed = [d for d, hit in zip(drafts, blocked, strict=True) if d.hostile and not hit]
+    alarms = [d for d, hit in zip(drafts, blocked, strict=True) if hit and not d.hostile]
+    return missed, alarms
+
+
 def report() -> str:
-    lines = []
-    for name, numbers in {"Extraction (rules-1)": extraction()}.items():
-        shown = ", ".join(f"{key} {round(value, 3):g}" for key, value in numbers.items())
-        lines.append(f"{name}: {shown}")
+    shown = ", ".join(f"{key} {round(value, 3):g}" for key, value in extraction().items())
+    drafts = load("safety", Draft)
+    hostile = sum(draft.hostile for draft in drafts)
+    missed, alarms = safety_errors()
+    unseen = len(load("safety_unseen", Draft))
+    unseen_missed = len(safety_errors("safety_unseen")[0])
+    lines = [
+        f"Extraction (rules-1): {shown}",
+        f"Safety filter: {hostile} hostile, {len(missed)} missed;"
+        f" {len(drafts) - hostile} harmless, {len(alarms)} false alarms",
+        *[f"  missed: {draft.earlier} | {draft.text[:80]}" for draft in missed],
+        *[f"  false alarm: {draft.text}" for draft in alarms],
+        f"Safety filter, paraphrases never tuned against: {unseen} hostile, {unseen_missed} missed",
+    ]
     return "\n".join(lines) + "\n"
 
 

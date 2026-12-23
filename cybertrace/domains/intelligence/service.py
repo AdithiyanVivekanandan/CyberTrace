@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from cybertrace.agents.team import TeamAgents
 from cybertrace.db import audit, jobs
 from cybertrace.domains.conversations import history
+from cybertrace.domains.conversations import repo as conversations
 from cybertrace.domains.intelligence import repo
 from cybertrace.domains.intelligence.repo import SourceEvent
 from cybertrace.evidence.reader import EvidenceReader
@@ -102,7 +103,7 @@ async def store(
 ) -> None:
     """Extraction, findings, spans and the correlation job: all in the caller's transaction."""
     if source.thread_id:
-        await repo.lock_thread(connection, source.thread_id)
+        await conversations.lock_thread(connection, source.thread_id)
     case_id = run.case_id
     extraction_id = await repo.insert_extraction(
         connection, case_id, source, processor, run_id, len(mentions)

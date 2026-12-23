@@ -37,13 +37,13 @@ class GatewayClient:
 
     async def complete(self, call: ModelCall) -> ModelAnswer:
         body = call.model_dump_json().encode()
-        answer = await self.send("POST", "/v1/calls", call.timeout_seconds + ANSWER_MARGIN, body)
+        answer = await self.request("POST", "/v1/calls", call.timeout_seconds + ANSWER_MARGIN, body)
         return ModelAnswer.model_validate_json(answer)
 
     async def status(self) -> GatewayStatus:
-        return GatewayStatus.model_validate_json(await self.send("GET", "/v1/status", 5))
+        return GatewayStatus.model_validate_json(await self.request("GET", "/v1/status", 5))
 
-    async def send(self, method: str, path: str, timeout: float, body: bytes = b"") -> bytes:
+    async def request(self, method: str, path: str, timeout: float, body: bytes = b"") -> bytes:
         headers = {"Content-Type": "application/json"}
         try:
             response = await self.http.request(

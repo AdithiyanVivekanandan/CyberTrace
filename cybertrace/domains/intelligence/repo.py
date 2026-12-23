@@ -154,11 +154,3 @@ async def insert_observation(
         },
     )
     return observation_id
-
-
-async def lock_thread(connection: AsyncConnection, thread_id: UUID) -> None:
-    """The relay takes this lock too, so no deletion can slip in while findings are written."""
-    await connection.execute(
-        text("SELECT 1 FROM chat.threads WHERE thread_id = :thread_id FOR UPDATE"),
-        {"thread_id": thread_id},
-    )

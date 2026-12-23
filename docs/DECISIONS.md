@@ -55,6 +55,10 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-22: PostgreSQL 16 in Docker Compose, one server with two databases. SQLAlchemy Core, psycopg 3, server-side cookie sessions.
 - 2026-12-21: Architecture frozen. Targeted fixes only.
 - 2026-12-21: External AI models are off for live cases. Consent revocation ends the participant's engagements. A wider scope needs a new engagement.
+- 2026-12-23: The owner's direction: the other members build the agents and they are integrated later. This repository delivers the orchestrator, backend, database and API around them. Every agent here, the conversation agent included, is a replaceable stand-in.
+- 2026-12-23: After an edit or a deletion, the proposal's `context_event_ids` also list the replaced event. The model saw what the message had become, and without the ID the send gate would refuse every later reply.
+- 2026-12-23: Older turns are summarised by plain code, one clipped line each. To reverse it, give `context.summary_text` an agent.
+- 2026-12-23: The local model needs a context of at least 8,192 tokens (`OLLAMA_CONTEXT_LENGTH`), or Ollama cuts long prompts without saying so.
 
 Open
 - Reuse the existing FastAPI and Qwen code, or start clean. This kit assumes clean.

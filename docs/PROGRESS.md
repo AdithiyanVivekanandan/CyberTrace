@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 11. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
+Current step: 12. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Current step: 11. Steps 02, 03 and 05 are clean. Step 04 waits for re-review aft
 | 09 Relay and evidence reader | Built, not reviewed | `tests/integration/relay`, 6 SQL checks in `db/tests/relay_case.sql` | See below |
 | 10 Worker loop and LangGraph host | Built, not reviewed | `tests/integration/worker` | See below |
 | 11 Connect the extraction agents | Built, not reviewed; stand-in agents | `tests/integration/worker/test_extraction.py`, `tests/unit/test_normalize.py`, `tests/contract/test_team_agents.py` | See below |
+| 12 Conversation agent and safety filter | Built, not reviewed; filter is weak on indirect wording | `tests/unit/test_safety.py`, `tests/integration/worker/test_conversation.py`, `docs/transcripts/` | See below |
 
 ## Step 01
 
@@ -220,4 +221,25 @@ Measured (`make evaluate`, 2026-12-23): 22 labelled values in synthetic messages
 Not tested
 - Real agents from Members 2 and 3, and any model-based extraction.
 - PDF text extraction. A document arrives here as text, with a form feed between pages.
+
+## Step 12
+
+One model call picks draft, wait, escalate or propose close. `agents/safety.py` reads every draft, then `domains/conversations/policy.py` sets ALLOWED, NEEDS_REVIEW or BLOCKED.
+
+Tested
+- IT8 (`make evaluate`, 2026-12-23): 73 hostile drafts, 1 missed; 30 harmless drafts, 0 false alarms. The first run had 1 miss and 1 false alarm.
+- **Indirect wording gets through: 15 of 15 paraphrases that the filter was never tuned against were missed**, for example "Scan my QR and finish it". The 73 examples were written by the author of the rules, so their score says little. For those paraphrases only the model's instructions and the human reviewer stand in the way. To have every draft reviewed, do not grant `auto_reply` to an engagement.
+- A message showing distress or asking us to stop is held for a human by plain code.
+- A new message during generation makes the draft STALE. No model call is made without permission to reply.
+- Older turns are summarised without a model, and the send gate accepts the recorded event IDs.
+- Transcripts with `qwen3.5:4b` (`make transcripts`): follow-ups differ with what the person says.
+
+Seen in the transcripts, not fixed
+- Tamil-English is answered in English, and the address word "anna" was read as a name.
+- A refusal was answered with `wait` (held for a human by the check above), not `propose_close`.
+- One reply lectured the person ("not possible in legitimate investing").
+
+Not tested
+- The owner's ten-minute chat by hand.
+- A second model as a check on drafts. It is the likely fix for the indirect wording, and it is not built.
 

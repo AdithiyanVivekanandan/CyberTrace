@@ -1,12 +1,18 @@
 """Runs workers in the test process, and looks at what they left behind."""
 
+import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import timedelta
 
+from cybertrace.agents.team import TEAM, TeamAgents
 from cybertrace.db.logins import Database
+from cybertrace.evidence.reader import EvidenceReader
+from cybertrace.gateway.client import Completer
+from cybertrace.gateway.schemas import ModelAnswer, ModelCall
 from cybertrace.worker.checkpoints import open_checkpointer
 from cybertrace.worker.graph import Step
 from cybertrace.worker.runner import Worker
+from cybertrace.worker.steps import Tools, build_steps
 from tests.conftest import PostgresServer
 from tests.integration.evidence import with_engines
 from tests.integration.scene import Scene
@@ -46,6 +52,33 @@ def drain(server: PostgresServer, steps: Steps) -> None:
             pass
 
     with_workers(server, steps, work)
+
+
+class ScriptedModel:
+    """Answers each call with the next reply, then repeats the last one. Keeps what it was sent."""
+
+    def __init__(self, *replies: str) -> None:
+        self.replies = list(replies) or [reply("wait")]
+        self.calls: list[ModelCall] = []
+
+    async def complete(self, call: ModelCall) -> ModelAnswer:
+        self.calls.append(call)
+        text = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        return ModelAnswer(text=text, complete=True, model_name="scripted", location="local")
+
+
+def reply(action: str, draft: str | None = None, turns: Sequence[int] = (1,)) -> str:
+    answer = {"action": action, "reason_code": "TEST", "draft": draft, "turns": list(turns)}
+    return json.dumps(answer, ensure_ascii=False)
+
+
+def real_steps(model: Completer | None = None, team: TeamAgents = TEAM) -> Steps:
+    """The steps a worker really runs, with a scripted model."""
+
+    def steps(engines: Mapping) -> dict[str, Sequence[Step]]:  # type: ignore[type-arg]
+        return build_steps(Tools(EvidenceReader(engines), team, model or ScriptedModel()))
+
+    return steps
 
 
 def rows(scene: Scene, query: str, *values: object) -> list[tuple]:  # type: ignore[type-arg]

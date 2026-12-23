@@ -6,6 +6,7 @@ from cybertrace.agents.team import TEAM
 from cybertrace.core.config import DatabaseSettings, WorkerSettings
 from cybertrace.db.logins import Database
 from cybertrace.evidence.reader import EvidenceReader
+from cybertrace.gateway.client import GatewayClient
 from cybertrace.runtime import Pools, Serve, repeat, run_service
 from cybertrace.worker.checkpoints import open_checkpointer
 from cybertrace.worker.runner import Worker
@@ -18,8 +19,11 @@ def prepare(databases: DatabaseSettings) -> Serve:
     settings = WorkerSettings.load()
 
     async def serve(engines: Pools) -> None:
-        async with open_checkpointer(databases) as checkpointer:
-            tools = Tools(EvidenceReader(engines), TEAM)
+        async with (
+            open_checkpointer(databases) as checkpointer,
+            GatewayClient(str(settings.gateway_url)) as model,
+        ):
+            tools = Tools(EvidenceReader(engines), TEAM, model)
             lease = timedelta(seconds=settings.worker_lease_seconds)
             worker = Worker(engines[Database.CASE], build_steps(tools), checkpointer, lease)
 
