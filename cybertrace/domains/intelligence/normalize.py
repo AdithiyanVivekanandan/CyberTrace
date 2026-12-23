@@ -5,12 +5,13 @@ A value that does not normalize is kept for review and is never matched exactly.
 
 import re
 from collections.abc import Callable
+from ipaddress import ip_address
 from urllib.parse import urlsplit, urlunsplit
 
 from cybertrace_contracts.names import ObservationType
 from cybertrace_contracts.text_rules import visible
 
-NORMALIZER_VERSION = "1"
+NORMALIZER_VERSION = "2"
 Rule = Callable[[str], str | None]
 
 
@@ -35,10 +36,12 @@ def url(value: str) -> str | None:
     try:
         parts = urlsplit(value if "://" in value else "https://" + value)
         host, port = parts.hostname or "", parts.port
+        if ":" in host:  # IPv6, which urlsplit returns without its brackets.
+            host = f"[{ip_address(host).compressed}]"
     except ValueError:
         return None
     scheme = parts.scheme.lower()
-    if scheme not in ("http", "https") or "." not in host:
+    if scheme not in ("http", "https") or not ("." in host or host.startswith("[")):
         return None
     if port and port != {"http": 80, "https": 443}[scheme]:
         host = f"{host}:{port}"
