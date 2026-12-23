@@ -8,17 +8,16 @@ from cybertrace_contracts.agents import ConversationRequest, ConversationResult,
 from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from cybertrace.agents import conversation
+from cybertrace.agents.port import Agent
 from cybertrace.db import audit
+from cybertrace.domains.cases.rules import case_rules, environment
 from cybertrace.domains.conversations import context, history, policy, repo
 from cybertrace.domains.conversations.history import Entry
 from cybertrace.domains.conversations.repo import NewProposal, ThreadState
 from cybertrace.evidence.reader import EvidenceReader
 from cybertrace.gateway.client import Completer
-from cybertrace.gateway.schemas import CaseRules
 from cybertrace.worker.job import AgentRun, JobRun
 
-AGENT = "conversation"
 EARLIER_REPLIES = 2
 
 
@@ -32,12 +31,18 @@ def waits_for_an_answer(entries: list[Entry], event_id: UUID) -> bool:
     return bool(messages) and messages[-1].event_id == event_id
 
 
-async def reply(reader: EvidenceReader, model: Completer, run: JobRun) -> None:
+async def reply(
+    reader: EvidenceReader,
+    agent: Agent[ConversationRequest, ConversationResult],
+    model: Completer,
+    run: JobRun,
+) -> None:
     async with run.read() as connection:
         state = await repo.thread_state(connection, run.thread_id)
         entries = await history.entries(connection, run.thread_id)
         answered = await repo.is_answered(connection, run.thread_id, run.event_id)
         found = await repo.observations(connection, [entry.event_id for entry in entries])
+        rules = await case_rules(connection, run.case_id)
     if answered or not state.may_reply or not waits_for_an_answer(entries, run.event_id):
         async with run.commit():
             return
@@ -46,20 +51,15 @@ async def reply(reader: EvidenceReader, model: Completer, run: JobRun) -> None:
     summary, recent = context.build_turns(window, turns)
     request = ConversationRequest(
         schema_version="1",
-        environment="simulated" if state.workspace == "simulation" else "authorized_test",
+        environment=environment(rules),
         objective=state.objective,
         persona=state.test_persona,
         summary=summary,
         turns=recent,
         observations=found,
     )
-    rules = CaseRules.model_validate(
-        {"workspace": state.workspace, "external_ai_allowed": state.external_ai_allowed}
-    )
     result = await run.call_agent(
-        AGENT,
-        conversation.PROMPT_VERSION,
-        partial(conversation.converse, model, request, rules),
+        agent.name, agent.version, partial(agent.run, request, model, rules)
     )
     async with run.commit() as connection:
         await repo.lock_thread(connection, run.thread_id)

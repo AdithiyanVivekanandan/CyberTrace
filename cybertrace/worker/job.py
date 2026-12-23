@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from cybertrace.db import audit
 from cybertrace.db.transactions import service_transaction
-from cybertrace.gateway.client import Checked
+from cybertrace.gateway.client import Checked, InvalidOutputError
 from cybertrace.worker import queue
 from cybertrace.worker.failures import failure, run_outcome
 from cybertrace.worker.queue import Job
@@ -94,9 +94,10 @@ class JobRun:
                 checked = await call()
         except Exception as error:  # noqa: BLE001 - a teammate's agent may raise anything
             failed = failure(error)
+            model_name = error.model_name if isinstance(error, InvalidOutputError) else None
             async with self.fenced() as connection:
                 await queue.finish_run(
-                    connection, run_id, run_outcome(failed.code), error=failed.code
+                    connection, run_id, run_outcome(failed.code), model_name, failed.code
                 )
             raise failed from None
         return AgentRun(run_id, checked.result, checked.model_name)

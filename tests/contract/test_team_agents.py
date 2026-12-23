@@ -1,45 +1,68 @@
-"""Every plugged-in agent answers the contract fixtures. An update that does not is refused here."""
+"""Every slot answers its contract's fixtures, and a function that breaks a contract is refused."""
 
 import asyncio
-import json
+import sys
+from dataclasses import fields, replace
+from types import ModuleType
 from typing import Any
 
 import pytest
 from cybertrace_contracts.agents import ExtractionRequest, MentionsResult
-from cybertrace_contracts.registry import CONTRACTS, load_fixtures
 from pydantic import ValidationError
 
-from cybertrace.agents.team import TEAM, Agent
+from cybertrace.agents.check import RULES, problems, requests
+from cybertrace.agents.port import Agent, AgentModel
+from cybertrace.agents.team import Team, UnknownAgentError, build_team
+from tests.integration.worker.harness import ScriptedModel
 
-AGENTS = [TEAM.extraction, TEAM.document, TEAM.communication]
-
-
-# Any: each agent has its own request type.
-def requests(name: str) -> list[Any]:
-    found = []
-    for example in load_fixtures(name)["valid"]:
-        exchange = CONTRACTS[name].model_validate_json(json.dumps(example["data"]))
-        found.append(vars(exchange)["request"])
-    return found
+TEAM = build_team()
 
 
-@pytest.mark.parametrize("agent", AGENTS, ids=lambda agent: agent.name)
-def test_the_agent_answers_every_fixture_request(agent: Agent) -> None:  # type: ignore[type-arg]
-    for request in requests(agent.name):
-        checked = asyncio.run(agent.run(request))
-        assert checked.model_name == agent.version
+@pytest.mark.parametrize("name", [field.name for field in fields(Team)])
+def test_the_stand_in_answers_every_fixture_request(name: str) -> None:
+    agent: Agent[Any, Any] = getattr(TEAM, name)
+    assert agent.name == name
+    assert requests(name)
+    assert asyncio.run(problems(agent, ScriptedModel())) == []
+
+
+def moved(request: ExtractionRequest, model: AgentModel) -> MentionsResult:
+    result = build_team().extraction.function(request, model)
+    assert isinstance(result, MentionsResult)
+    shifted = [m.model_copy(update={"start": m.start + 1}) for m in result.mentions]
+    return result.model_copy(update={"mentions": shifted})
 
 
 def test_an_agent_that_moves_a_span_is_refused() -> None:
-    good = TEAM.extraction
-
-    def moved(request: ExtractionRequest) -> MentionsResult:
-        result = good.function(request)
-        shifted = [m.model_copy(update={"start": m.start + 1}) for m in result.mentions]
-        return result.model_copy(update={"mentions": shifted})
-
-    agent = Agent(good.name, "moved", good.exchange, moved)
-    with_values = [r for r in requests("extraction") if good.function(r).mentions]
+    agent = replace(TEAM.extraction, function=moved)
+    with_values = [r for r in requests("extraction") if asyncio.run(run_once(r)).mentions]
     assert with_values
     with pytest.raises(ValidationError):
-        asyncio.run(agent.run(with_values[0]))
+        asyncio.run(agent.run(with_values[0], ScriptedModel(), RULES))
+
+
+async def run_once(request: ExtractionRequest) -> MentionsResult:
+    return (await TEAM.extraction.run(request, ScriptedModel(), RULES)).result
+
+
+def test_a_member_function_is_plugged_in_by_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def run(request: ExtractionRequest, model: AgentModel) -> MentionsResult:
+        return MentionsResult(schema_version="1", mentions=[])
+
+    module = ModuleType("member3")
+    vars(module).update(VERSION="m3-2", run=run)
+    monkeypatch.setitem(sys.modules, "member3", module)
+    agent = build_team({"extraction": "member3:run"}).extraction
+    assert (agent.name, agent.version, agent.function) == ("extraction", "m3-2", run)
+
+
+@pytest.mark.parametrize(
+    ("plugged", "error"),
+    [
+        ({"extracton": "member3:run"}, UnknownAgentError),
+        ({"extraction": "no_such_module:run"}, ModuleNotFoundError),
+    ],
+)
+def test_a_wrong_setting_stops_the_start(plugged: dict[str, str], error: type[Exception]) -> None:
+    with pytest.raises(error):
+        build_team(plugged)

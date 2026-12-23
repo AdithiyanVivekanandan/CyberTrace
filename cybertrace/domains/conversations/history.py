@@ -60,13 +60,6 @@ async def entries(connection: AsyncConnection, thread_id: UUID) -> list[Entry]:
     return [Entry(**row) for row in result.mappings()][::-1]
 
 
-async def workspace(connection: AsyncConnection, case_id: UUID) -> str:
-    result = await connection.execute(
-        text("SELECT workspace FROM control.cases WHERE case_id = :case_id"), {"case_id": case_id}
-    )
-    return str(result.scalar_one())
-
-
 def said(found: list[Entry]) -> list[Entry]:
     """Without replaced versions, deleted messages and replies that never left."""
     replaced = {entry.supersedes_turn_id for entry in found}

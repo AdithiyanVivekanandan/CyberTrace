@@ -24,8 +24,6 @@ class ThreadState:
     objective: str
     test_persona: str | None
     allowed_actions: list[str]
-    workspace: str
-    external_ai_allowed: bool
 
     @property
     def may_reply(self) -> bool:
@@ -42,11 +40,9 @@ async def thread_state(connection: AsyncConnection, thread_id: UUID) -> ThreadSt
         text(
             "SELECT t.engagement_id, t.automation_hold, t.timeline_version, e.mode,"
             " e.reply_allowed, e.expires_at > now() AS unexpired, e.epoch, e.objective,"
-            " e.test_persona, e.allowed_actions, c.workspace, n.external_ai_allowed"
-            " FROM chat.threads t"
+            " e.test_persona, e.allowed_actions FROM chat.threads t"
             " JOIN control.engagements e ON e.engagement_id = t.engagement_id"
-            " JOIN control.cases c ON c.case_id = t.case_id"
-            " JOIN control.tenants n ON n.tenant_id = c.tenant_id WHERE t.thread_id = :thread_id"
+            " WHERE t.thread_id = :thread_id"
         ),
         {"thread_id": thread_id},
     )

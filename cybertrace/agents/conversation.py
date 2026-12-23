@@ -1,8 +1,7 @@
-"""The conversation agent: one model call that picks the next step and writes the reply.
+"""Stand-in conversation agent: one model call that picks the next step and writes the reply.
 
-It has no database, secret or network besides the model. What the participant wrote goes into the
-prompt as quoted JSON data. The goal, the persona and the recipient come from the engagement, and
-nothing in the answer can change them.
+What the participant wrote goes into the prompt as quoted JSON data. The goal, the persona and the
+recipient come from the engagement, and nothing in the answer can change them.
 """
 
 import json
@@ -13,10 +12,9 @@ from cybertrace_contracts.agents import ConversationRequest, ConversationResult
 from cybertrace_contracts.names import ProposalAction
 from pydantic import BaseModel, ConfigDict, Field
 
-from cybertrace.gateway.client import Checked, Completer, ask
-from cybertrace.gateway.schemas import CaseRules, Message, ModelCall
+from cybertrace.agents.port import AgentModel
+from cybertrace.gateway.schemas import Message
 
-PROMPT_VERSION = "conversation-2"
 MAX_TURN_CHARS = 1_500
 MAX_OBSERVATIONS = 40
 SYSTEM = """You chat with one person on behalf of an investigator, in an authorised test.
@@ -93,16 +91,11 @@ def to_result(answer: str, turn_ids: list[UUID]) -> ConversationResult:
     )
 
 
-async def converse(
-    model: Completer, request: ConversationRequest, rules: CaseRules
-) -> Checked[ConversationResult]:
-    call = ModelCall(
-        priority="conversation",
-        rules=rules,
-        messages=build_prompt(request),
-        json_schema=Reply.model_json_schema(),
-        timeout_seconds=60,
+async def converse(request: ConversationRequest, model: AgentModel) -> ConversationResult:
+    turn_ids = [turn.event_id for turn in request.turns]
+    return await model.ask(
+        build_prompt(request),
+        Reply,
+        lambda answer: to_result(answer, turn_ids),
         max_output_tokens=600,
     )
-    turn_ids = [turn.event_id for turn in request.turns]
-    return await ask(model, call, lambda answer: to_result(answer, turn_ids))

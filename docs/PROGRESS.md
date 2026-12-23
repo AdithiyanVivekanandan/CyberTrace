@@ -209,7 +209,7 @@ Not tested
 
 ## Step 11
 
-Members 2 and 3 have not delivered. `cybertrace/agents/rules.py` stands in for their extraction, document and communication agents. Replace them in `cybertrace/agents/team.py`; `tests/contract/test_team_agents.py` must then pass.
+The members' agents are built separately. `cybertrace/agents/` holds a stand-in for every contract agent, and `docs/AGENT_INTEGRATION.md` says how to plug in a real one. Run `make check-agents` before a demo.
 
 Tested
 - A simulated Tamil-English message with emoji goes through capture, relay and worker and gives findings whose span and digest match the stored message.
@@ -242,4 +242,15 @@ Seen in the transcripts, not fixed
 Not tested
 - The owner's ten-minute chat by hand.
 - A second model as a check on drafts. It is the likely fix for the indirect wording, and it is not built.
+
+## Agent slots
+
+All eight contract agents have one signature and one slot, chosen by the setting `CYBERTRACE_AGENTS`.
+
+Tested
+- Every stand-in answers its contract fixtures. A function that moves a span is refused. A wrong name or module stops the worker at start.
+
+Not tested
+- A real member's package.
+- `intelligence`, `profiling`, `collection` and `browser_navigator` have a slot and no job yet (steps 15, 16, 18, 19). Their jobs stay queued.
 

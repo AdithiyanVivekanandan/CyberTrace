@@ -105,6 +105,8 @@ class CaptureSettings(EnvironmentSettings):
 class WorkerSettings(EnvironmentSettings):
     gateway_url: Annotated[HttpUrl, AfterValidator(local_url)] = "http://127.0.0.1:8002"
     worker_lease_seconds: int = Field(default=120, ge=2, le=3_600)
+    # Agent name to "module:function", as JSON. Agents that are not named keep their stand-ins.
+    agents: dict[str, str] = Field(default_factory=dict)
 
 
 class DatabaseSettings(EnvironmentSettings):

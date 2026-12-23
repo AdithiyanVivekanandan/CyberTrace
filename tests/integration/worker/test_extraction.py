@@ -2,14 +2,15 @@
 
 import hashlib
 import json
-from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
-from typing import Any
 
 import pytest
 from cybertrace_contracts.agents import ExtractionRequest, MentionsResult
 
-from cybertrace.agents.team import TEAM, Agent, TeamAgents
+from cybertrace.agents import rules
+from cybertrace.agents.port import AgentFunction, AgentModel
+from cybertrace.agents.team import Team, build_team
 from cybertrace.capture.app import create_app
 from cybertrace.core.config import CaptureSettings
 from tests.conftest import PostgresServer
@@ -84,26 +85,30 @@ def test_findings_of_a_deleted_message_are_flagged_at_once(
     assert [(row[1], row[7]) for row in findings(scene)] == [("9000000002", True)]
 
 
-def broken(function: Callable[[ExtractionRequest], Any]) -> TeamAgents:
-    good = TEAM.extraction
-    agent: Agent[ExtractionRequest, MentionsResult] = Agent(
-        good.name, "broken", good.exchange, function
-    )
-    return TeamAgents(agent, TEAM.document, TEAM.communication)
+Extraction = AgentFunction[ExtractionRequest, MentionsResult]
+STAND_IN = build_team().extraction
 
 
-def moved(request: ExtractionRequest) -> MentionsResult:
-    result = TEAM.extraction.function(request)
+def broken(function: Extraction) -> Team:
+    return replace(build_team(), extraction=replace(STAND_IN, function=function))
+
+
+def found_by_stand_in(request: ExtractionRequest, model: AgentModel) -> MentionsResult:
+    return rules.extract(request, model)
+
+
+def moved(request: ExtractionRequest, model: AgentModel) -> MentionsResult:
+    result = found_by_stand_in(request, model)
     mention = result.mentions[0]
     return result.model_copy(update={"mentions": [mention.model_copy(update={"start": 0})]})
 
 
-def huge(request: ExtractionRequest) -> MentionsResult:
-    result = TEAM.extraction.function(request)
-    return MentionsResult.model_construct(schema_version="1", mentions=result.mentions * 600)
+def huge(request: ExtractionRequest, model: AgentModel) -> MentionsResult:
+    mentions = found_by_stand_in(request, model).mentions
+    return MentionsResult.model_construct(schema_version="1", mentions=mentions * 600)
 
 
-def raising(request: ExtractionRequest) -> MentionsResult:
+def raising(request: ExtractionRequest, model: AgentModel) -> MentionsResult:
     raise RuntimeError(json.dumps(request.text))
 
 
@@ -113,7 +118,7 @@ def raising(request: ExtractionRequest) -> MentionsResult:
 )
 def test_a_bad_agent_stores_nothing(
     migrated_server: PostgresServer,
-    function: Callable[[ExtractionRequest], MentionsResult],
+    function: Extraction,
     outcome: str,
 ) -> None:
     scene = add_scene(migrated_server, mode="PAUSED")

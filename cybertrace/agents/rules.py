@@ -1,25 +1,35 @@
-"""Rule-based stand-ins for the agents of Members 2 and 3, until theirs arrive.
+"""Rule-based stand-ins for the members' agents, until theirs are plugged in.
 
-They are plain functions, as theirs will be. Every value they report is copied exactly from the
-text, and its offsets count code points.
+They have the signature theirs will have. Every value they report is copied exactly from the text,
+and its offsets count code points. Where rules cannot do the work, they claim nothing.
 """
 
 import re
 from typing import Literal
 
 from cybertrace_contracts.agents import (
+    Assessment,
+    CollectionRequest,
     CommunicationRequest,
     CommunicationResult,
     DocumentMention,
     DocumentRequest,
     DocumentResult,
     ExtractionRequest,
+    IntelligenceRequest,
+    IntelligenceResult,
     Mention,
     MentionsResult,
+    NavigatorRequest,
+    NavigatorResult,
     Pattern,
+    ProfilingRequest,
+    ProfilingResult,
 )
 from cybertrace_contracts.names import ClaimType, ObservationType, Polarity, SpeakerRole
 from cybertrace_contracts.text_rules import TOP_LEVEL
+
+from cybertrace.agents.port import AgentModel
 
 # In this order: a value found by an earlier pattern is not reported again by a later one.
 # A group named "value" marks the value; without it the whole match is the value.
@@ -119,13 +129,13 @@ def find(text: str, speaker: SpeakerRole) -> list[Mention]:
     return sorted(found, key=lambda mention: mention.start)
 
 
-def extract(request: ExtractionRequest) -> MentionsResult:
+def extract(request: ExtractionRequest, model: AgentModel) -> MentionsResult:
     return MentionsResult(
         schema_version="1", mentions=find(request.text, request.speaker_role)[:500]
     )
 
 
-def analyse_document(request: DocumentRequest) -> DocumentResult:
+def analyse_document(request: DocumentRequest, model: AgentModel) -> DocumentResult:
     mentions = []
     for mention in find(request.text, "unknown"):
         pages = [p.page for p in request.pages if p.start <= mention.start < mention.end <= p.end]
@@ -180,7 +190,7 @@ BEHAVIOUR = [
 ]
 
 
-def analyse(request: CommunicationRequest) -> CommunicationResult:
+def analyse(request: CommunicationRequest, model: AgentModel) -> CommunicationResult:
     patterns = []
     for name, explanation, pattern in BEHAVIOUR:
         cited = [
@@ -193,3 +203,28 @@ def analyse(request: CommunicationRequest) -> CommunicationResult:
                 Pattern(pattern=name, explanation=explanation, source_turn_ids=cited[:200])
             )
     return CommunicationResult(schema_version="1", patterns=patterns)
+
+
+def collect(request: CollectionRequest, model: AgentModel) -> MentionsResult:
+    return MentionsResult(schema_version="1", mentions=find(request.text, "unknown")[:500])
+
+
+def correlate(request: IntelligenceRequest, model: AgentModel) -> IntelligenceResult:
+    """A relation needs judgement. The exact matches are the backend's own work."""
+    return IntelligenceResult(schema_version="1", relations=[])
+
+
+def profile(request: ProfilingRequest, model: AgentModel) -> ProfilingResult:
+    assessment = Assessment(
+        category="undetermined", rationale="No profiling agent is plugged in.", observation_ids=[]
+    )
+    return ProfilingResult(
+        schema_version="1", assessment=assessment, assertions=[], open_questions=[]
+    )
+
+
+def navigate(request: NavigatorRequest, model: AgentModel) -> NavigatorResult:
+    """Never touches a page: a person takes over."""
+    return NavigatorResult(
+        schema_version="1", action="escalate", element_ref=None, reason_code="NO_NAVIGATOR"
+    )

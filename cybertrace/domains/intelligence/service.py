@@ -16,14 +16,15 @@ from cybertrace_contracts.agents import (
 )
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from cybertrace.agents.team import TeamAgents
 from cybertrace.db import audit, jobs
+from cybertrace.domains.cases.rules import case_rules, environment
 from cybertrace.domains.conversations import history
 from cybertrace.domains.conversations import repo as conversations
 from cybertrace.domains.intelligence import repo
 from cybertrace.domains.intelligence.repo import SourceEvent
 from cybertrace.evidence.reader import EvidenceReader
 from cybertrace.worker.job import AgentRun, JobRun
+from cybertrace.worker.tools import Tools
 
 CONTEXT_TURNS = 10
 Transaction = Callable[[], AbstractAsyncContextManager[AsyncConnection]]
@@ -38,32 +39,32 @@ def pages(content: str) -> list[PageSpan]:
     return spans
 
 
-async def extract(
-    reader: EvidenceReader, team: TeamAgents, run: JobRun, transaction: Transaction
-) -> None:
+async def extract(tools: Tools, run: JobRun, transaction: Transaction) -> None:
     """transaction is run.commit for an extraction job, and run.fenced before a reply."""
     async with run.read() as connection:
         source = await repo.source_event(connection, run.event_id)
-        agent = team.document if source.kind == "document" else team.extraction
+        agent = tools.team.document_analysis if source.kind == "document" else tools.team.extraction
         processor = f"{agent.name}:{agent.version}"
         done = await repo.is_extracted(connection, source, processor)
     if done or source.text_sha256 is None:
         async with transaction():
             return
-    found = await ask_agent(reader, team, run, source)
+    found = await ask_agent(tools, run, source)
     async with transaction() as connection:
-        await store(reader, run, connection, source, processor, found.run_id, found.result.mentions)
+        await store(tools, run, connection, source, processor, found.run_id, found.result.mentions)
         await found.record(connection)
 
 
 async def ask_agent(
-    reader: EvidenceReader, team: TeamAgents, run: JobRun, source: SourceEvent
+    tools: Tools, run: JobRun, source: SourceEvent
 ) -> AgentRun[MentionsResult] | AgentRun[DocumentResult]:
-    texts = await reader.read_texts(run.case_id, [source.event_id], "extraction")
+    async with run.read() as connection:
+        rules = await case_rules(connection, run.case_id)
+    texts = await tools.reader.read_texts(run.case_id, [source.event_id], "extraction")
     content = texts[source.event_id] or ""
     common = {
         "schema_version": "1",
-        "environment": source.environment,
+        "environment": environment(rules),
         "event_id": source.event_id,
         "event_revision": source.revision,
         "text": content,
@@ -71,15 +72,19 @@ async def ask_agent(
     }
     if source.kind == "document":
         document = DocumentRequest.model_validate(common | {"pages": pages(content)})
-        agent = team.document
-        return await run.call_agent(agent.name, agent.version, partial(agent.run, document))
+        agent = tools.team.document_analysis
+        return await run.call_agent(
+            agent.name, agent.version, partial(agent.run, document, tools.model, rules)
+        )
     speaker = "participant" if source.kind == "message" else "unknown"
-    context = await earlier_turns(reader, run, source)
+    context = await earlier_turns(tools.reader, run, source)
     request = ExtractionRequest.model_validate(
         common | {"speaker_role": speaker, "context": context}
     )
-    other = team.extraction
-    return await run.call_agent(other.name, other.version, partial(other.run, request))
+    other = tools.team.extraction
+    return await run.call_agent(
+        other.name, other.version, partial(other.run, request, tools.model, rules)
+    )
 
 
 async def earlier_turns(reader: EvidenceReader, run: JobRun, source: SourceEvent) -> list[Turn]:
@@ -93,7 +98,7 @@ async def earlier_turns(reader: EvidenceReader, run: JobRun, source: SourceEvent
 
 
 async def store(
-    reader: EvidenceReader,
+    tools: Tools,
     run: JobRun,
     connection: AsyncConnection,
     source: SourceEvent,
@@ -110,7 +115,7 @@ async def store(
     )
     if extraction_id is None:
         return
-    deleted_at = await reader.deleted_at(source.event_id)
+    deleted_at = await tools.reader.deleted_at(source.event_id)
     for mention in mentions:
         observation_id = await repo.insert_observation(
             connection, case_id, extraction_id, source, mention, deleted_at

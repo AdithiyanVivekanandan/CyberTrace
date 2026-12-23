@@ -4,7 +4,7 @@ import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import timedelta
 
-from cybertrace.agents.team import TEAM, TeamAgents
+from cybertrace.agents.team import Team, build_team
 from cybertrace.db.logins import Database
 from cybertrace.evidence.reader import EvidenceReader
 from cybertrace.gateway.client import Completer
@@ -12,7 +12,8 @@ from cybertrace.gateway.schemas import ModelAnswer, ModelCall
 from cybertrace.worker.checkpoints import open_checkpointer
 from cybertrace.worker.graph import Step
 from cybertrace.worker.runner import Worker
-from cybertrace.worker.steps import Tools, build_steps
+from cybertrace.worker.steps import build_steps
+from cybertrace.worker.tools import Tools
 from tests.conftest import PostgresServer
 from tests.integration.evidence import with_engines
 from tests.integration.scene import Scene
@@ -72,11 +73,12 @@ def reply(action: str, draft: str | None = None, turns: Sequence[int] = (1,)) ->
     return json.dumps(answer, ensure_ascii=False)
 
 
-def real_steps(model: Completer | None = None, team: TeamAgents = TEAM) -> Steps:
+def real_steps(model: Completer | None = None, team: Team | None = None) -> Steps:
     """The steps a worker really runs, with a scripted model."""
 
     def steps(engines: Mapping) -> dict[str, Sequence[Step]]:  # type: ignore[type-arg]
-        return build_steps(Tools(EvidenceReader(engines), team, model or ScriptedModel()))
+        tools = Tools(EvidenceReader(engines), team or build_team(), model or ScriptedModel())
+        return build_steps(tools)
 
     return steps
 

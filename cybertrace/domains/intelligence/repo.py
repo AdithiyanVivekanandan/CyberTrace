@@ -5,7 +5,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from cybertrace_contracts.agents import DocumentMention, Mention
-from cybertrace_contracts.names import Environment, SourceKind
+from cybertrace_contracts.names import SourceKind
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -27,11 +27,6 @@ class SourceEvent:
     thread_id: UUID | None
     author_account_id: UUID | None
     text_sha256: bytes | None
-    workspace: str
-
-    @property
-    def environment(self) -> Environment:
-        return "simulated" if self.workspace == "simulation" else "authorized_test"
 
     @property
     def kind(self) -> SourceKind:
@@ -42,8 +37,7 @@ async def source_event(connection: AsyncConnection, event_id: UUID) -> SourceEve
     result = await connection.execute(
         text(
             "SELECT i.event_id, i.kind AS event_kind, coalesce(t.event_revision, 1) AS revision,"
-            " i.thread_id, t.author_account_id, i.text_sha256, c.workspace FROM work.inbox i"
-            " JOIN control.cases c ON c.case_id = i.case_id"
+            " i.thread_id, t.author_account_id, i.text_sha256 FROM work.inbox i"
             " LEFT JOIN chat.turns t ON t.case_id = i.case_id AND t.event_id = i.event_id"
             " WHERE i.event_id = :event_id"
         ),
