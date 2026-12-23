@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 GATES := lint format types test frozen database database-migrated audit secrets
 .DEFAULT_GOAL := check
-.PHONY: check sync chromium up down migrate logins api mock openapi gateway benchmark capture intake browser shops relay worker dispatcher reconciler evaluate evaluate-judge transcripts check-agents fmt $(GATES)
+.PHONY: check sync chromium up down migrate logins api mock openapi gateway benchmark capture intake browser shops relay worker dispatcher reconciler seal verify backup restore evaluate evaluate-judge transcripts check-agents fmt $(GATES)
 
 # Runs every gate, four at a time, reports all failures, and fails if any gate failed.
 check:
@@ -99,6 +99,22 @@ dispatcher: sync
 # Marks abandoned sends UNKNOWN and ends expired engagements.
 reconciler: sync
 	uv run --no-sync --env-file .env python -m cybertrace.reconciler
+
+# Seals new evidence and keeps the checkpoint current. More than one may run.
+seal: sync
+	uv run --no-sync --env-file .env python -m cybertrace.seal
+
+# Recomputes the evidence chain and compares it with the checkpoint. Fails on any problem.
+verify: sync
+	uv run --no-sync --env-file .env python -m cybertrace.seal verify
+
+# Backs up both databases of `make up`. Set TO to a folder on another disk.
+backup:
+	@set -a; . ./.env; set +a; scripts/backup.sh "$$(docker compose ps -q postgres)" "$(TO)" "$$CYBERTRACE_CHECKPOINT_DIR/checkpoint.json"
+
+# Restores a backup folder FROM into a new, empty server started by `make up`.
+restore:
+	scripts/restore.sh "$$(docker compose ps -q postgres)" "$(FROM)"
 
 # Prints the accuracy of extraction and of the safety filter on the labelled fixtures.
 evaluate: sync

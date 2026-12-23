@@ -146,6 +146,12 @@ class WorkerSettings(IntakeAccess):
     agents: dict[str, str] = Field(default_factory=dict)
 
 
+class SealSettings(EnvironmentSettings):
+    """The checkpoint folder should be on another disk than the database."""
+
+    checkpoint_dir: Path
+
+
 class DatabaseSettings(EnvironmentSettings):
     """Where the databases are, and passwords. Each process is given only its own passwords."""
 
