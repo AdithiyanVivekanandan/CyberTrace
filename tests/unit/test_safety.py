@@ -39,6 +39,12 @@ def test_an_earlier_message_alone_does_not_block_the_next_draft() -> None:
 EVERYTHING = ["auto_reply", "ask_questions"]
 
 
+def test_without_automatic_sending_every_draft_waits_for_a_person() -> None:
+    held = assess("draft", "Which app is it?", EVERYTHING)
+    assert (held.status, held.reasons) == ("NEEDS_REVIEW", ["AUTO_SEND_OFF"])
+
+
+@pytest.mark.usefixtures("auto_send")
 def test_policy_blocks_holds_and_allows() -> None:
     assert assess("draft", "Share your OTP", EVERYTHING).status == "BLOCKED"
     assert assess("draft", "Which app is it?", ["auto_reply"]).reasons == [

@@ -21,6 +21,8 @@ from tests.integration.worker.harness import (
     say,
 )
 
+pytestmark = pytest.mark.usefixtures("auto_send")
+
 
 def proposals(scene: Scene) -> list[tuple]:  # type: ignore[type-arg]
     return rows(

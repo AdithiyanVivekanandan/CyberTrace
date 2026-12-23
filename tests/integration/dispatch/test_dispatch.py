@@ -10,6 +10,7 @@ from cybertrace.connectors.base import SendResult
 from cybertrace.db.logins import Database
 from cybertrace.dispatcher import repo
 from cybertrace.dispatcher.service import Dispatcher
+from cybertrace.domains.conversations import policy
 from cybertrace.reconciler.__main__ import reconcile
 from tests.conftest import PostgresServer
 from tests.integration.dispatch.harness import (
@@ -36,6 +37,8 @@ from tests.integration.worker.harness import (
     rows,
 )
 from tests.processes import environment, running, wait_until
+
+pytestmark = pytest.mark.usefixtures("auto_send")
 
 
 def run_reconciler(server: PostgresServer) -> None:
@@ -322,3 +325,14 @@ def test_the_reconciler_process_ends_an_expired_engagement(
     with running(environment(migrated_server), "cybertrace.reconciler"):
         query = "SELECT mode FROM control.engagements WHERE case_id = %s"
         wait_until(lambda: rows(scene, query) == [("EXPIRED",)])
+
+
+def test_a_reply_that_was_allowed_is_not_sent_once_automatic_sending_is_off(
+    migrated_server: PostgresServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scene = proposed_scene(migrated_server)
+    assert proposals(scene) == ["ALLOWED"]
+    monkeypatch.setattr(policy, "AUTO_SEND", False)
+    platform = FakePlatform()
+    dispatch(migrated_server, platform)
+    assert platform.sent == []

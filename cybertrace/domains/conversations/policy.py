@@ -7,7 +7,12 @@ from cybertrace_contracts.names import ProposalAction
 
 from cybertrace.agents import safety
 
-POLICY_VERSION = "1"
+POLICY_VERSION = "2"
+# No draft goes out by itself until an independent set of hostile drafts passes: the filter missed
+# all 15 reworded requests that it was never tuned on.
+AUTO_SEND = False
+# A question cannot be told by its punctuation, so any reply may be one.
+REPLY_ACTIONS = ("auto_reply", "ask_questions")
 
 
 @dataclass(frozen=True)
@@ -16,13 +21,11 @@ class Verdict:
     reasons: list[str]
 
 
-def missing_actions(needed: Sequence[str], allowed: Sequence[str]) -> list[str]:
-    return [f"NOT_ALLOWED_{action.upper()}" for action in needed if action not in allowed]
-
-
-def needed_actions(draft: str) -> list[str]:
-    """What an engagement must allow for this reply to be sent without a person."""
-    return ["auto_reply", "ask_questions"] if "?" in draft else ["auto_reply"]
+def held_for_person(allowed: Sequence[str]) -> list[str]:
+    """Why a draft may not be sent without a person. Empty if it may."""
+    if missing := [f"NOT_ALLOWED_{a.upper()}" for a in REPLY_ACTIONS if a not in allowed]:
+        return missing
+    return [] if AUTO_SEND else ["AUTO_SEND_OFF"]
 
 
 def assess(
@@ -32,7 +35,7 @@ def assess(
     earlier: str = "",
     incoming: str = "",
 ) -> Verdict:
-    """An unsafe draft is blocked. A human decides whatever the engagement did not approve, and
+    """An unsafe draft is blocked. A human decides whatever may not be sent by itself, and
     whatever follows a message that shows distress or asks us to stop.
     """
     if draft is not None and (unsafe := safety.problems(draft, earlier)):
@@ -41,8 +44,6 @@ def assess(
         return Verdict("NEEDS_REVIEW", held)
     if action in ("escalate", "propose_close"):
         return Verdict("NEEDS_REVIEW", [action.upper()])
-    if draft is None:
-        return Verdict("ALLOWED", [])
-    if missing := missing_actions(needed_actions(draft), allowed):
-        return Verdict("NEEDS_REVIEW", missing)
+    if draft is not None and (held := held_for_person(allowed)):
+        return Verdict("NEEDS_REVIEW", held)
     return Verdict("ALLOWED", [])

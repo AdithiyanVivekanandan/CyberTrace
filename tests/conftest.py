@@ -13,6 +13,7 @@ from pydantic import SecretStr
 from cybertrace.core.config import DatabaseSettings
 from cybertrace.db.logins import LOGINS, Login
 from cybertrace.db.migrate import migrate
+from cybertrace.domains.conversations import policy
 
 START_TIMEOUT_SECONDS = 60
 
@@ -124,3 +125,9 @@ def migrated_server() -> Iterator[PostgresServer]:
     with start_postgres() as server:
         migrate(server.settings())
         yield server
+
+
+@pytest.fixture
+def auto_send(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Automatic sending is off. This keeps the gate for it tested until it is turned on."""
+    monkeypatch.setattr(policy, "AUTO_SEND", True)

@@ -114,9 +114,8 @@ class Dispatcher:
             verdict = await repo.proposal_gate(case, target.proposal_id, inbound)
             if verdict != "OK":
                 return verdict
-            needed = policy.needed_actions(target.content_text)
-            missing = policy.missing_actions(needed, target.allowed_actions)
-            if missing and not await repo.was_approved(case, target.proposal_id):
+            held = policy.held_for_person(target.allowed_actions)
+            if held and not await repo.was_approved(case, target.proposal_id):
                 return "NOT_ALLOWED"
         else:
             state = await repo.gate_state(case, target.engagement_id, target.thread_id)
