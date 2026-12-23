@@ -42,6 +42,7 @@ class Target:
     auth_state: str
     secret_ref: str | None
     account_ref: str
+    kind: str
 
 
 async def pending(connection: AsyncConnection, limit: int) -> list[Pending]:
@@ -68,9 +69,12 @@ async def queue_proposal(connection: AsyncConnection, proposal_id: UUID) -> None
         text(
             "INSERT INTO chat.dispatches (dispatch_id, action_id, case_id, thread_id,"
             " engagement_id, proposal_id, kind, origin, content_text, content_sha256, epoch)"
-            " SELECT proposal_id, proposal_id, case_id, thread_id, engagement_id, proposal_id,"
-            " 'chat_message', 'ai', draft_text, draft_sha256, epoch FROM chat.proposals"
-            " WHERE proposal_id = :proposal_id AND status = 'ALLOWED' AND action = 'draft'"
+            " SELECT p.proposal_id, p.proposal_id, p.case_id, p.thread_id, p.engagement_id,"
+            " p.proposal_id, CASE c.provider WHEN 'website' THEN 'web_chat' ELSE 'chat_message'"
+            " END, 'ai', p.draft_text, p.draft_sha256, p.epoch FROM chat.proposals p"
+            " JOIN chat.threads t ON t.thread_id = p.thread_id"
+            " JOIN channel.connections c ON c.connection_id = t.connection_id"
+            " WHERE p.proposal_id = :proposal_id AND p.status = 'ALLOWED' AND p.action = 'draft'"
             " ON CONFLICT (action_id) DO NOTHING"
         ),
         {"proposal_id": proposal_id},
@@ -85,14 +89,14 @@ async def lock_target(connection: AsyncConnection, item: Pending) -> Target | No
             " d.origin, d.content_text, d.epoch, t.route_id, t.connection_id,"
             " t.provider_thread_ref, e.allowed_actions, e.max_sends_per_hour, c.tenant_id,"
             " c.provider, c.environment, c.receive_mode, c.auth_state, c.secret_ref,"
-            " c.account_ref"
+            " c.account_ref, d.kind"
             " FROM chat.dispatches d"
             " JOIN chat.threads t ON t.thread_id = d.thread_id"
             " JOIN control.engagements e ON e.engagement_id = d.engagement_id"
             " JOIN channel.connections c ON c.connection_id = t.connection_id"
             " WHERE (d.dispatch_id = CAST(:dispatch_id AS uuid)"
             " OR d.proposal_id = CAST(:proposal_id AS uuid))"
-            " AND d.status = 'QUEUED' AND d.kind = 'chat_message' FOR UPDATE OF d SKIP LOCKED"
+            " AND d.status = 'QUEUED' FOR UPDATE OF d SKIP LOCKED"
         ),
         {"dispatch_id": item.dispatch_id, "proposal_id": item.proposal_id},
     )

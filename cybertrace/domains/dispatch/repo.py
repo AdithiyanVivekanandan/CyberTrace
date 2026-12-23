@@ -43,9 +43,12 @@ async def queue_manual(
         text(
             "INSERT INTO chat.dispatches (dispatch_id, action_id, case_id, thread_id,"
             " engagement_id, kind, origin, actor_user_id, content_text, content_sha256, epoch)"
-            " VALUES (:dispatch_id, :action_id, :case_id, :thread_id, :engagement_id,"
-            " 'chat_message', 'investigator', :user_id, CAST(:content AS text),"
-            " sha256(convert_to(CAST(:content AS text), 'UTF8')), :epoch)"
+            " SELECT :dispatch_id, :action_id, :case_id, :thread_id, :engagement_id,"
+            " CASE c.provider WHEN 'website' THEN 'web_form' ELSE 'chat_message' END,"
+            " 'investigator', :user_id, CAST(:content AS text),"
+            " sha256(convert_to(CAST(:content AS text), 'UTF8')), :epoch FROM chat.threads t"
+            " JOIN channel.connections c ON c.connection_id = t.connection_id"
+            " WHERE t.thread_id = :thread_id"
         ),
         {
             "dispatch_id": dispatch_id,

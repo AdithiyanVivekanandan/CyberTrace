@@ -87,7 +87,7 @@ class Intake:
             file = AddedEvent("document_uploaded", delivery.key, None, None)
             event_id = await add_event(evidence, delivery, "/file", file, "investigator", FILE)
             await repo.insert_artifact(
-                evidence, event_id, "document", delivery.receipt_id, delivery.data
+                evidence, event_id, "document", delivery.data, delivery.receipt_id
             )
         return Stored(event_id, text_id, None if pages is None else len(pages))
 
@@ -131,7 +131,7 @@ class Intake:
             snapshot = AddedEvent("page_snapshot", delivery.key, str(source_id), text)
             event_id = await add_event(evidence, delivery, "/page", snapshot, "system", FILE)
             await repo.insert_artifact(
-                evidence, event_id, "html_snapshot", delivery.receipt_id, delivery.data
+                evidence, event_id, "html_snapshot", delivery.data, delivery.receipt_id
             )
         return Stored(event_id, None if text is None else event_id, None)
 

@@ -42,7 +42,7 @@ async def read_connection(caller: Caller, connection_id: UUID) -> ConnectionDeta
 def first_state(new: NewConnection) -> ConnectionState:
     if new.provider == "simulated":
         return "SIMULATED"
-    if new.provider == "upload":
+    if new.provider in ("upload", "website"):  # Neither has a credential.
         return "CONNECTED"
     return "PENDING_APPROVAL" if new.secret_ref else "MISSING_CREDENTIALS"
 

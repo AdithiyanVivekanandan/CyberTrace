@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from cybertrace.core.browser import origin_of
 from cybertrace.core.errors import AppError
 from cybertrace.core.paging import Page, PageRequest
 from cybertrace.db import audit
@@ -93,6 +94,11 @@ async def run_command(
         return await run_once(connection, caller.me.user_id, "engagement.command", key, work)
 
 
+def is_page_of(page: str, origin: str) -> bool:
+    allowed = origin_of(origin)
+    return len(page) <= 200 and allowed is not None and origin_of(page) == allowed
+
+
 async def create_route(
     caller: Caller, case_id: UUID, engagement_id: UUID, key: RequestKey, new: NewRoute
 ) -> Reply:
@@ -105,9 +111,18 @@ async def create_route(
             engagement = cases.found(await repo.find(connection, case_id, engagement_id))
             if engagement.mode in ("TERMINATED", "EXPIRED"):
                 raise AppError("INVALID_TRANSITION", "This engagement has ended.")
+            used = await connections.get_connection(connection, engagement.connection_id)
+            website = used.provider == "website"
+            if website and not is_page_of(new.provider_thread_ref, used.account_ref):
+                raise AppError(
+                    "VALIDATION_FAILED",
+                    "The thread of a website is a page on its own origin, up to 200 characters.",
+                )
             route = await repo.create_route(
                 connection, case_id, engagement, caller.me.user_id, new.provider_thread_ref
             )
+            if website:  # Nothing comes in first, so the enquiry needs a thread to start in.
+                await threads.open_thread(connection, route.route_id)
             await audit.log(connection, case_id, "route.create", "route", route.route_id)
             return Reply.of(201, route)
 

@@ -17,10 +17,11 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from cybertrace.capture import outbound
+from cybertrace.capture import outbound, visits
 from cybertrace.capture.repo import ConnectionInfo, RouteInfo
 from cybertrace.connectors.base import Connector, ParsedEvent, SendResult, canonical
 from cybertrace.connectors.registry import Connectors
+from cybertrace.core.browser import VISIT_TIMEOUT_S, BrowserClient, Visit, VisitRequest
 from cybertrace.core.logging import LogEvent
 from cybertrace.db import audit
 from cybertrace.db.errors import sqlstate
@@ -28,11 +29,16 @@ from cybertrace.db.logins import Database
 from cybertrace.db.transactions import service_transaction
 from cybertrace.dispatcher import repo
 from cybertrace.dispatcher.repo import Pending, Submission, Target
+from cybertrace.domains.cases.rules import case_rules
 from cybertrace.domains.conversations import policy, threads
 
 logger = logging.getLogger(__name__)
 LEASE = timedelta(seconds=30)
 SEND_TIMEOUT_S = 10.0
+# A visit to a website takes far longer than a call to a platform.
+VISIT_LEASE = timedelta(seconds=VISIT_TIMEOUT_S + 60)
+# What an engagement must allow before anything is sent to a website.
+WEB_SCOPE = {"web_form": "web_enquiry", "web_chat": "web_chat"}
 BATCH = 20
 WAITING = ("EVIDENCE_NOT_IN_CASE_DB", "RATE_LIMITED")  # These can pass. Nothing else can.
 REWRITE = ("UNSEEN_EVENT", "EPOCH_CHANGED")
@@ -50,7 +56,7 @@ class Submitted:
 
     target: Target
     submission: Submission
-    connector: Connector
+    connector: Connector | None  # None for a website, which the browser visits.
     started: float
 
 
@@ -61,12 +67,14 @@ class Dispatcher:
         connectors: Connectors,
         lease: timedelta = LEASE,
         send_timeout_s: float = SEND_TIMEOUT_S,
+        browser: BrowserClient | None = None,
     ) -> None:
         self.evidence = engines[Database.EVIDENCE]
         self.case = engines[Database.CASE]
         self.connectors = connectors
         self.lease = lease
         self.send_timeout_s = send_timeout_s
+        self.browser = browser
 
     async def run_once(self) -> int:
         """Try everything that waits, and return how many sends were made."""
@@ -93,15 +101,18 @@ class Dispatcher:
                 target = await repo.lock_target(case, item)
                 if target is None:
                     return None
-                connector = self.open_connector(target)
+                website = target.provider == "website"
+                connector = None if website else self.open_connector(target)
                 reason = await self.refusal(case, target) or await self.window_closed(
                     connector, target
                 )
-                if connector is None or reason:
+                ready = self.browser is not None if website else connector is not None
+                if not ready or reason:
                     await self.hold_back(case, target, reason or "NO_CONNECTOR")
                     return None
                 intent = await self.record_intent(target)
-                submission = await repo.start_submission(case, target, intent, self.lease)
+                lease = VISIT_LEASE if website else self.lease
+                submission = await repo.start_submission(case, target, intent, lease)
                 await announce(case, target, "SUBMITTING")
         except DBAPIError as error:
             if sqlstate(error) == "CT409":
@@ -111,6 +122,8 @@ class Dispatcher:
 
     async def refusal(self, case: AsyncConnection, target: Target) -> str | None:
         """Why this must not be sent now, or None."""
+        if (scope := WEB_SCOPE.get(target.kind)) and scope not in target.allowed_actions:
+            return "NOT_ALLOWED"
         if target.origin == "ai" and target.proposal_id:
             inbound = await self.inbound_events(target)
             verdict = await repo.proposal_gate(case, target.proposal_id, inbound)
@@ -221,17 +234,7 @@ class Dispatcher:
         message_ref: str | None = None,
         text: str | None = None,
     ) -> UUID:
-        source = ConnectionInfo(
-            target.connection_id,
-            target.tenant_id,
-            target.provider,
-            target.environment,
-            target.receive_mode,
-            target.auth_state,
-            target.secret_ref,
-            target.account_ref,
-        )
-        route = RouteInfo(target.route_id, target.case_id, target.engagement_id)
+        source, route = evidence_of(target)
         event = ParsedEvent.model_validate(
             {
                 "kind": kind,
@@ -247,19 +250,62 @@ class Dispatcher:
             return await outbound.record(evidence, source, route, event, origin, direction, raw)
 
     async def send(self, submitted: Submitted) -> SendResult:
-        """The one call to a platform in this system."""
+        """The one call that leaves this system: to a platform, or through the browser."""
+        website = submitted.connector is None
+        lease = VISIT_LEASE if website else self.lease
+        timeout_s = VISIT_TIMEOUT_S + 5 if website else self.send_timeout_s
         elapsed = asyncio.get_running_loop().time() - submitted.started
-        if elapsed + self.send_timeout_s >= self.lease.total_seconds():
+        if elapsed + timeout_s >= lease.total_seconds():
             return SendResult("failed", b"", error_code="LEASE_TOO_SHORT")
         target = submitted.target
         try:
-            async with asyncio.timeout(self.send_timeout_s + 1):
+            async with asyncio.timeout(timeout_s + 10):
+                if submitted.connector is None:
+                    return await self.visit(target)
                 return await submitted.connector.send(
-                    target.provider_thread_ref, target.content_text, self.send_timeout_s
+                    target.provider_thread_ref, target.content_text, timeout_s
                 )
         except Exception:
             logger.exception(DispatchEvent.FAILED, extra={"case_id": target.case_id})
             return SendResult("unknown", b"", error_code="SEND_ERROR")
+
+    async def visit(self, target: Target) -> SendResult:
+        """Have the browser send it, and store what the browser saw before the outcome."""
+        if self.browser is None:
+            raise AssertionError("a website is prepared only when there is a browser")
+        async with service_transaction(self.case, target.case_id) as case:
+            rules = await case_rules(case, target.case_id)
+        found = await self.browser.visit(
+            VisitRequest(
+                dispatch_id=target.dispatch_id,
+                origin=target.account_ref,
+                url=target.provider_thread_ref,
+                message=target.content_text,
+                rules=rules,
+            )
+        )
+        await self.record_visit(target, found)
+        summary: dict[str, JsonValue] = {
+            "reason": found.reason,
+            "actions": [action.model_dump() for action in found.actions],
+            "blocked": list(found.blocked),
+        }
+        message_ref = f"web:{target.dispatch_id}" if found.outcome == "accepted" else None
+        return SendResult(
+            found.outcome, canonical(summary), message_ref=message_ref, error_code=found.reason
+        )
+
+    async def record_visit(self, target: Target, found: Visit) -> None:
+        source, route = evidence_of(target)
+        async with self.evidence.begin() as evidence:
+            await visits.record(
+                evidence,
+                source,
+                route,
+                target.provider_thread_ref,
+                f"visit:{target.dispatch_id}",
+                found,
+            )
 
     async def finish(self, submitted: Submitted, result: SendResult) -> None:
         target, submission = submitted.target, submitted.submission
@@ -303,6 +349,21 @@ class Dispatcher:
                 case, target.case_id, "dispatch.sent", "dispatch", target.dispatch_id, detail
             )
         logger.info(DispatchEvent.SENT, extra={"case_id": target.case_id})
+
+
+def evidence_of(target: Target) -> tuple[ConnectionInfo, RouteInfo]:
+    """The connection and route that the evidence of a send belongs to."""
+    source = ConnectionInfo(
+        target.connection_id,
+        target.tenant_id,
+        target.provider,
+        target.environment,
+        target.receive_mode,
+        target.auth_state,
+        target.secret_ref,
+        target.account_ref,
+    )
+    return source, RouteInfo(target.route_id, target.case_id, target.engagement_id)
 
 
 async def announce(case: AsyncConnection, target: Target, status: str) -> None:

@@ -13,6 +13,11 @@ async def state_of(connection: AsyncConnection, thread_id: UUID) -> repo.ThreadS
     return await repo.thread_state(connection, thread_id)
 
 
+async def open_thread(connection: AsyncConnection, route_id: UUID) -> None:
+    """For a website route. A chat thread is opened by the first message instead."""
+    await repo.open_thread(connection, route_id)
+
+
 async def queue_reply(
     connection: AsyncConnection, case_id: UUID, thread_id: UUID, because: str
 ) -> None:

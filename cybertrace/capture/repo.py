@@ -53,13 +53,13 @@ class NewEvent(Protocol):
 
 @dataclass(frozen=True)
 class AddedEvent:
-    """An event about a file or page that someone added to a case."""
+    """An event that the system writes itself: about a file, a page or a visit."""
 
     kind: str
     provider_event_id: str
     message_ref: str | None
     text: str | None
-    thread_ref: None = None
+    thread_ref: str | None = None
     provider_time: None = None
 
 
@@ -160,20 +160,25 @@ async def added_events(
 
 
 async def insert_artifact(
-    evidence: AsyncConnection, event_id: UUID, kind: str, receipt_id: UUID, data: bytes
+    evidence: AsyncConnection,
+    event_id: UUID,
+    kind: str,
+    data: bytes,
+    receipt_id: UUID | None = None,
 ) -> None:
-    """The file of an event. Its bytes are in the receipt, so they are not stored twice."""
+    """A file of an event. If a receipt holds its bytes already, they are not stored twice."""
     await evidence.execute(
         text(
-            "INSERT INTO capture.artifacts (artifact_id, event_id, kind, state, storage_ref,"
-            " byte_length, sha256) VALUES (:artifact_id, :event_id, :kind, 'complete', :ref,"
-            " :length, :sha256)"
+            "INSERT INTO capture.artifacts (artifact_id, event_id, kind, state, content,"
+            " storage_ref, byte_length, sha256) VALUES (:artifact_id, :event_id, :kind,"
+            " 'complete', :content, :ref, :length, :sha256)"
         ),
         {
             "artifact_id": uuid4(),
             "event_id": event_id,
             "kind": kind,
-            "ref": f"receipt:{receipt_id}",
+            "content": None if receipt_id else data,
+            "ref": f"receipt:{receipt_id}" if receipt_id else None,
             "length": len(data),
             "sha256": hashlib.sha256(data).digest(),
         },

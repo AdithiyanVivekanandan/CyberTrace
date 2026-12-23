@@ -78,7 +78,7 @@ async def request_check(connection: AsyncConnection, connection_id: UUID) -> Non
         text(
             "UPDATE channel.connections SET last_error = NULL, auth_state = CASE"
             " WHEN provider = 'simulated' THEN 'SIMULATED'"
-            " WHEN provider = 'upload' THEN 'CONNECTED'"
+            " WHEN provider IN ('upload', 'website') THEN 'CONNECTED'"
             " WHEN secret_ref IS NULL THEN 'MISSING_CREDENTIALS' ELSE 'PENDING_APPROVAL' END"
             " WHERE connection_id = :connection_id"
         ),

@@ -174,3 +174,7 @@ async def lock_thread(connection: AsyncConnection, thread_id: UUID) -> None:
         text("SELECT 1 FROM chat.threads WHERE thread_id = :thread_id FOR UPDATE"),
         {"thread_id": thread_id},
     )
+
+
+async def open_thread(connection: AsyncConnection, route_id: UUID) -> None:
+    await connection.execute(text("SELECT chat.open_thread(:route_id)"), {"route_id": route_id})

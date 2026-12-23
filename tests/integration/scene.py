@@ -34,6 +34,7 @@ def add_scene(
     receive_mode: str = "fixture",
     mode: str = "ACTIVE",
     thread_ref: str = "1001",
+    account_ref: str | None = None,
 ) -> Scene:
     tenant, user, case, participant, connection, engagement, route = (uuid4() for _ in range(7))
     simulated = provider == "simulated"
@@ -70,7 +71,7 @@ def add_scene(
                 connection,
                 tenant,
                 provider,
-                str(connection),
+                account_ref or str(connection),
                 "simulated" if simulated else "authorized_test",
                 receive_mode,
                 "SIMULATED" if simulated else "CONNECTED",

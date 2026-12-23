@@ -1,3 +1,4 @@
+import re
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
@@ -6,6 +7,7 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from cybertrace.domains.fields import Command, Line
 
+ORIGIN = re.compile(r"https?://[^/\s?#@]+")  # The only place the browser may then talk to.
 ReceiveMode = Literal["webhook", "polling", "browser", "fixture", "upload"]
 Operation = Literal[
     "receive", "send", "history", "attachments", "delivery_status", "read_status", "edit_events"
@@ -36,6 +38,8 @@ class NewConnection(Command):
     def check(self) -> Self:
         if self.receive_mode not in MODES[self.provider]:
             raise ValueError(f"{self.provider} does not support this receive_mode")
+        if self.provider == "website" and not ORIGIN.fullmatch(self.account_ref):
+            raise ValueError("account_ref of a website is its origin, like https://shop.example")
         return self
 
 
