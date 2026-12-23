@@ -28,6 +28,10 @@ Telegram and one more platform have to work with consenting participants. All co
 ## Reports (step 19)
 - **Read a full report as if you were the judge**, and open five citations.
 
+## Backup and restore (step 20)
+- **Follow `docs/runbook.md` on a second machine without help.**
+- **Choose another disk** for `CYBERTRACE_CHECKPOINT_DIR` and for backups, and add the cron line. Backups are not encrypted.
+
 ## Open from earlier steps
 - **Telegram round trip (steps 08, 13). NOT LIVE.** Create a bot, put its token in `secrets/`, run `python -m cybertrace.admin check-connection`, send one message from a consenting participant and compare its stored digest.
 - **Phone test (step 13).** Pause, takeover, manual reply, resume, consent withdrawal, then read the audit trail.

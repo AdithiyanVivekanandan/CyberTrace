@@ -92,6 +92,7 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-23: Every draft the rule filter did not block is read by a second model call of the backend's own. Its `block` is `BLOCKED`, its `review` and every failure are `NEEDS_REVIEW`, and its `allow` changes nothing. `AUTO_SEND` stays off.
 - 2026-12-23: Correlation recomputes the whole case. A link with unchanged findings keeps its version and its review. Names, aliases, places and products link nothing.
 - 2026-12-23: A snapshot stores the whole report content as one document, and files are rendered only from it. Export files are kept in the database beside their digests. Message texts are part of that document.
+- 2026-12-23: A restore cancels queued sends, because they may have gone out after the backup. `case_db` is dumped before `evidence_db`.
 
 Open
 - Reuse the existing FastAPI and Qwen code, or start clean. This kit assumes clean.

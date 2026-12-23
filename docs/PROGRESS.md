@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 19 built; 20 next. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Steps 14, 15, 16 and the second safety check are not reviewed. Update this file at the end of every step.
+Current step: 20 built. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Steps 14, 15, 16 and the second safety check are not reviewed. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -22,6 +22,7 @@ Current step: 19 built; 20 next. Step 17 was built before 14. Reviews: 02 to 13 
 | 15 Uploads and approved sources (critical) | Built, not reviewed | `tests/integration/intake`, `tests/unit/test_parsing.py`, `tests/unit/test_fetch.py` | Owner hand checks not done |
 | 16 Browser worker and two demo shops (critical) | Built, not reviewed | `tests/integration/browser` (real Chromium) | Owner has not watched a run |
 | Second check of drafts (safety) | Built, not reviewed | `tests/unit/test_judge.py`, `tests/integration/worker/test_conversation.py` | See below |
+| 20 Sealing, backup and restore | Built, not reviewed | `tests/integration/test_seal.py` | Second machine not tried |
 | 19 Profiles, reports and exports | Built, not reviewed | `tests/integration/worker/test_reports.py`, `tests/integration/api/test_reports_api.py` | Owner read-through not done |
 | 18 Correlation and cross-case matches | Built, not reviewed | `tests/integration/worker/test_correlation.py` | Owner hand check not done |
 | 17 Review APIs and live updates | Built, self-reviewed, findings fixed | `tests/integration/api/test_review_api.py`, `test_stream.py`, `test_access.py` | See below |
@@ -414,3 +415,11 @@ Tested: every finding in a sample report cites an event that exists; the five fi
 Not tested: release refusal of an incomplete snapshot through a real unread message (the database computes coverage; the schema checks cover it); Member 4's profiling agent (the stand-in suggests "undetermined" and makes no statements); a large case; the owner's read-through of five citations.
 
 Limits: at most 5000 messages in a report and 20 profiled accounts. Original receipts that also hold another case's events are left out of the ZIP. Files are kept in the database.
+
+## Step 20
+
+Tested: a changed record, a removed entry, a cut tail and a reordered entry are reported (IT10); two sealers at once do not fork the chain; the checkpoint does not move past a changed chain; a backup restores into a clean container, verifies, and the relay sweep fills the gap without duplicates. The runbook was followed once on a clean clone: up, migrate, seal, verify, backup, restore, verify, and each process started and stopped.
+
+Not tested: a second physical machine; a real separate disk; the cron line; a large database; a power cut during a checkpoint write (the write is by rename).
+
+Limits: someone who can change both the database and the checkpoint file is not detected. Backups are not encrypted.

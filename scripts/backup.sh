@@ -13,10 +13,11 @@ mkdir -p "$work"
 # The order matters. The checkpoint first, so that every entry it names is in the dump.
 # case_db before evidence_db, so that evidence_db is never the older one: the relay can copy an
 # event again, but it cannot bring back evidence.
-cp "$checkpoint" "$work/checkpoint.json"
+# There is none until something was sealed. A sealed backup without one fails verification.
+[ ! -f "$checkpoint" ] || cp "$checkpoint" "$work/checkpoint.json"
 docker exec "$container" pg_dumpall -U postgres --globals-only > "$work/globals.sql"
 docker exec "$container" pg_dump -U postgres --format=custom case_db > "$work/case_db.dump"
 docker exec "$container" pg_dump -U postgres --format=custom evidence_db > "$work/evidence_db.dump"
-(cd "$work" && sha256sum checkpoint.json globals.sql case_db.dump evidence_db.dump > SHA256SUMS)
+(cd "$work" && sha256sum -- * > ../"${target##*/}".sums && mv ../"${target##*/}".sums SHA256SUMS)
 mv "$work" "$target"
 echo "$target"
