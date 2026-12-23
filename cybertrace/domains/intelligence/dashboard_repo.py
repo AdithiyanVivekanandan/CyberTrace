@@ -65,6 +65,18 @@ REMARKS = text(
     " AND (CAST(:target_id AS uuid) IS NULL OR target_id = :target_id)"
     " ORDER BY at, remark_id LIMIT :limit OFFSET :offset"
 )
+LOCK_SUPPORTED = text(
+    "SELECT 1 FROM intel.link_versions v WHERE EXISTS (SELECT 1 FROM intel.link_support s"
+    " WHERE s.link_id = v.link_id AND s.revision = v.revision AND s.case_id = :case_id"
+    " AND s.observation_id = :observation_id AND s.role = 'supports') FOR UPDATE OF v"
+)
+WITHDRAW = text(
+    "UPDATE intel.link_versions v SET status = 'SUPERSEDED' WHERE v.status = 'ACCEPTED'"
+    " AND EXISTS (SELECT 1 FROM intel.link_support s"
+    " WHERE s.link_id = v.link_id AND s.revision = v.revision AND s.case_id = :case_id"
+    " AND s.observation_id = :observation_id AND s.role = 'supports')"
+    " RETURNING v.link_id, v.revision"
+)
 # What a remark can be about. A remark on the case names the case itself.
 TARGETS: dict[str, TextClause] = {
     "case": text("SELECT CAST(:target_id AS uuid) = :case_id"),
@@ -176,6 +188,23 @@ async def lock_link(
     )
     values = {"case_id": case_id, "link_id": link_id, "revision": revision}
     return await read_one(connection, query, values, Reviewed)
+
+
+class LinkVersion(BaseModel):
+    link_id: UUID
+    revision: int
+
+
+async def withdraw_links(
+    connection: AsyncConnection, case_id: UUID, observation_id: UUID
+) -> list[LinkVersion]:
+    """An accepted link that rests on this finding loses its standing. Its versions are all locked
+    first, so that one which is being accepted at this moment is seen too.
+    """
+    values = {"case_id": case_id, "observation_id": observation_id}
+    await connection.execute(LOCK_SUPPORTED, values)
+    result = await connection.execute(WITHDRAW, values)
+    return [LinkVersion.model_validate(dict(row)) for row in result.mappings()]
 
 
 async def correct_observation(
