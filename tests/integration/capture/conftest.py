@@ -13,7 +13,8 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from cybertrace.capture.app import create_app
-from cybertrace.connectors.simulated import SIGNATURE_HEADER, sign
+from cybertrace.connectors.base import sign
+from cybertrace.connectors.simulated import SIGNATURE_HEADER
 from cybertrace.core.config import CaptureSettings
 from tests.conftest import PostgresServer
 from tests.integration.scene import Scene, add_scene
@@ -21,6 +22,7 @@ from tests.serving import serve
 
 TOKEN = "123456:planted-bot-token"  # noqa: S105 - a fake token
 WEBHOOK_SECRET = "planted-webhook-secret"  # noqa: S105 - a fake secret
+VERIFY_TOKEN = "planted-verify-token"  # noqa: S105 - a fake token
 
 
 @dataclass
@@ -69,6 +71,7 @@ def secrets_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     folder = tmp_path_factory.mktemp("secrets")
     (folder / "test_bot_token").write_text(TOKEN + "\n")
     (folder / "test_bot_webhook").write_text(WEBHOOK_SECRET + "\n")
+    (folder / "test_bot_verify").write_text(VERIFY_TOKEN + "\n")
     return folder
 
 

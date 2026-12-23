@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from cybertrace.api.dependencies import CurrentCaller, IdempotencyKey, PageQuery, answer
 from cybertrace.core.paging import Page
 from cybertrace.domains.connections import service
-from cybertrace.domains.connections.schemas import Connection, NewConnection
+from cybertrace.domains.connections.schemas import Connection, ConnectionDetail, NewConnection
 
 router = APIRouter(prefix="/connections", tags=["connections"])
 
@@ -14,6 +14,12 @@ router = APIRouter(prefix="/connections", tags=["connections"])
 @router.get("")
 async def list_connections(caller: CurrentCaller, page: PageQuery) -> Page[Connection]:
     return await service.list_connections(caller, page)
+
+
+@router.get("/{connection_id}")
+async def read_connection(caller: CurrentCaller, connection_id: UUID) -> ConnectionDetail:
+    """The connection status: what works, what each platform allows and the latest checks."""
+    return await service.read_connection(caller, connection_id)
 
 
 @router.post("", status_code=201, response_model=Connection)

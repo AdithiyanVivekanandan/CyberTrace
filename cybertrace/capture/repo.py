@@ -22,6 +22,7 @@ class ConnectionInfo:
     receive_mode: str
     auth_state: str
     secret_ref: str | None
+    account_ref: str
 
 
 @dataclass(frozen=True)
@@ -34,8 +35,8 @@ class RouteInfo:
 async def find_connection(case: AsyncConnection, connection_id: UUID) -> ConnectionInfo | None:
     result = await case.execute(
         text(
-            "SELECT tenant_id, provider, environment, receive_mode, auth_state, secret_ref"
-            " FROM control.resolve_connection(:connection_id)"
+            "SELECT tenant_id, provider, environment, receive_mode, auth_state, secret_ref,"
+            " account_ref FROM control.resolve_connection(:connection_id)"
         ),
         {"connection_id": connection_id},
     )
@@ -178,8 +179,8 @@ async def find_event(
 async def next_revision(
     evidence: AsyncConnection, source: ConnectionInfo, event: ParsedEvent
 ) -> int:
-    """A message is revision 1. Each edit or deletion is one higher, even if the message is late."""
-    if event.kind in ("message_received", "outbound_intent", "outbound_result"):
+    """A message or a status is revision 1. Each edit or deletion is one higher, even if late."""
+    if event.kind in ("message_received", "delivery_status", "outbound_intent", "outbound_result"):
         return 1
     result = await evidence.execute(
         text(

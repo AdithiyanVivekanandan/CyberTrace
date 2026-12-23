@@ -274,7 +274,9 @@ def test_one_broken_send_does_not_stop_the_others(migrated_server: PostgresServe
     broken, fine = proposed_scene(migrated_server, "first"), proposed_scene(migrated_server, "next")
 
     class Choosy(FakeConnectors):
-        def open(self, provider: str, secret_ref: str | None) -> FakePlatform:  # type: ignore[override]
+        def open(  # type: ignore[override]
+            self, provider: str, secret_ref: str | None, account_ref: str
+        ) -> FakePlatform:
             if not self.failed:
                 self.failed = True
                 raise ValueError("a connector that cannot be built")

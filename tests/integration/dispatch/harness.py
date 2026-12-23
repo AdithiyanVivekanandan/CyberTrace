@@ -6,7 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from cybertrace.connectors.base import SendResult
-from cybertrace.connectors.registry import Connectors
+from cybertrace.connectors.registry import ApiUrls, Connectors
 from cybertrace.core.http import create_http_client
 from cybertrace.core.secrets import SecretStore
 from cybertrace.db.logins import Database
@@ -35,6 +35,8 @@ async def accept() -> SendResult:
 class FakePlatform:
     """Remembers every message it was asked to send."""
 
+    reply_window: timedelta | None = None
+
     def __init__(self, behaviour: Behaviour = accept) -> None:
         self.behaviour = behaviour
         self.sent: list[str] = []
@@ -46,10 +48,12 @@ class FakePlatform:
 
 class FakeConnectors(Connectors):
     def __init__(self, platform: FakePlatform) -> None:
-        super().__init__(create_http_client(), SecretStore(Path("/nonexistent")), "http://unused")
+        super().__init__(create_http_client(), SecretStore(Path("/nonexistent")), ApiUrls())
         self.platform = platform
 
-    def open(self, provider: str, secret_ref: str | None) -> FakePlatform:  # type: ignore[override]
+    def open(  # type: ignore[override]
+        self, provider: str, secret_ref: str | None, account_ref: str
+    ) -> FakePlatform:
         return self.platform
 
 

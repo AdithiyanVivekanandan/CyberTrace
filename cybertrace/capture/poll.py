@@ -12,14 +12,12 @@ from uuid import UUID
 from sqlalchemy.exc import SQLAlchemyError
 
 from cybertrace.capture.service import Capture
-from cybertrace.connectors.base import MalformedDeliveryError
+from cybertrace.connectors.base import MalformedDeliveryError, PlatformError
 from cybertrace.connectors.registry import Connectors
-from cybertrace.connectors.telegram import TelegramError
 from cybertrace.core.config import CaptureSettings, DatabaseSettings, Settings, SettingsError
 from cybertrace.core.http import create_http_client
 from cybertrace.core.logging import LogEvent, configure_logging
 from cybertrace.core.process import run_until_stopped
-from cybertrace.core.secrets import SecretStore
 from cybertrace.db.engines import process_pools
 
 logger = logging.getLogger(__name__)
@@ -64,9 +62,9 @@ async def poll_forever(capture: Capture, connection_id: UUID) -> None:
     while True:
         try:
             count = await poll_once(capture, connection_id)
-        except (TelegramError, MalformedDeliveryError, NotPolledError, SQLAlchemyError) as error:
+        except (PlatformError, MalformedDeliveryError, NotPolledError, SQLAlchemyError) as error:
             logger.warning(PollEvent.FAILED, exc_info=error, extra={"connection_id": connection_id})
-            asked = error.retry_after_s if isinstance(error, TelegramError) else None
+            asked = error.retry_after_s if isinstance(error, PlatformError) else None
             await asyncio.sleep(asked or pause)
             pause = min(pause * 2, MAX_PAUSE_S)
         else:
@@ -80,9 +78,9 @@ async def run(settings: CaptureSettings, databases: DatabaseSettings, connection
     engines = process_pools("capture", databases)
     try:
         async with create_http_client() as http:
-            secrets = SecretStore(settings.secrets_dir)
-            connectors = Connectors(http, secrets, settings.telegram_api_url)
-            await poll_forever(Capture(engines, connectors), connection_id)
+            await poll_forever(
+                Capture(engines, Connectors.configured(http, settings)), connection_id
+            )
     finally:
         for engine in engines.values():
             await engine.dispose()

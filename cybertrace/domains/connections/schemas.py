@@ -16,7 +16,7 @@ MODES: dict[Provider, tuple[ReceiveMode, ...]] = {
     "whatsapp": ("webhook",),
     "messenger": ("webhook",),
     "instagram": ("webhook",),
-    "x": ("webhook", "polling"),
+    "x": ("webhook",),
     "website": ("browser",),
     "simulated": ("fixture", "webhook"),
     "upload": ("upload",),
@@ -58,3 +58,18 @@ class Connection(BaseModel):
     last_inbound_at: AwareDatetime | None
     last_outbound_at: AwareDatetime | None
     capabilities: list[Capability]
+
+
+class Check(BaseModel):
+    """One recorded check of a connection. detail is a code such as NO_ROUND_TRIP."""
+
+    kind: Literal["identity", "receive", "send", "round_trip"]
+    result: Literal["pass", "fail"]
+    detail: str | None
+    run_at: AwareDatetime
+
+
+class ConnectionDetail(Connection):
+    """checks holds the newest first, so it says why a connection is not working yet."""
+
+    checks: list[Check]

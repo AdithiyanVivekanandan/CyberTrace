@@ -8,11 +8,14 @@ from pydantic import SecretStr
 
 NAME = re.compile(r"[a-z][a-z0-9_]{0,63}")
 MAX_BYTES = 4_096
-Purpose = Literal["token", "webhook"]
+Purpose = Literal["token", "webhook", "verify"]
 
 
 class SecretStore:
-    """A connection with secret_ref shop_bot uses the files shop_bot_token and shop_bot_webhook."""
+    """A connection with secret_ref shop_bot uses the files shop_bot_token and shop_bot_webhook.
+
+    webhook is what signs deliveries; Meta also needs shop_bot_verify for its address check.
+    """
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder

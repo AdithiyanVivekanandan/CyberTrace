@@ -11,9 +11,8 @@ from starlette.responses import JSONResponse, Response
 
 from cybertrace.capture.poll import NotPolledError, poll_once
 from cybertrace.capture.service import Capture
-from cybertrace.connectors.base import MalformedDeliveryError
-from cybertrace.connectors.registry import Connectors
-from cybertrace.connectors.telegram import TelegramError
+from cybertrace.connectors.base import MalformedDeliveryError, PlatformError
+from cybertrace.connectors.registry import ApiUrls, Connectors
 from cybertrace.core.http import create_http_client
 from cybertrace.core.secrets import SecretStore
 from cybertrace.db.engines import process_pools
@@ -33,7 +32,9 @@ class Poller:
             engines = process_pools("capture", self.scene.server.settings())
             try:
                 async with create_http_client() as http:
-                    connectors = Connectors(http, SecretStore(self.secrets_dir), self.url)
+                    connectors = Connectors(
+                        http, SecretStore(self.secrets_dir), ApiUrls(telegram=self.url)
+                    )
                     return await work(Capture(engines, connectors))
             finally:
                 for engine in engines.values():
@@ -150,10 +151,10 @@ def test_an_old_cursor_is_not_used(poller: Poller, telegram: FakeTelegram) -> No
 @pytest.mark.parametrize(
     ("answer", "error", "code"),
     [
-        (JSONResponse({"ok": False}, 401), TelegramError, "REFUSED"),
-        (JSONResponse({"ok": False}, 409), TelegramError, "REFUSED"),
-        (JSONResponse({"parameters": {"retry_after": 3}}, 429), TelegramError, "RATE_LIMITED"),
-        (Response("<html>", 502), TelegramError, "SERVER_ERROR"),
+        (JSONResponse({"ok": False}, 401), PlatformError, "REFUSED"),
+        (JSONResponse({"ok": False}, 409), PlatformError, "REFUSED"),
+        (JSONResponse({"parameters": {"retry_after": 3}}, 429), PlatformError, "RATE_LIMITED"),
+        (Response("<html>", 502), PlatformError, "SERVER_ERROR"),
         (Response("<html>"), MalformedDeliveryError, ""),
         (JSONResponse({"ok": False, "result": []}), MalformedDeliveryError, ""),
     ],

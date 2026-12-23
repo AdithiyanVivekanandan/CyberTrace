@@ -1306,6 +1306,60 @@
         }
       }
     },
+    "/v1/connections/{connection_id}": {
+      "get": {
+        "tags": [
+          "connections"
+        ],
+        "summary": "Read Connection",
+        "description": "The connection status: what works, what each platform allows and the latest checks.",
+        "operationId": "read_connection_v1_connections__connection_id__get",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/connections/{connection_id}/verify": {
       "post": {
         "tags": [
@@ -3483,6 +3537,53 @@
         ],
         "title": "Case"
       },
+      "Check": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "identity",
+              "receive",
+              "send",
+              "round_trip"
+            ],
+            "title": "Kind"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail"
+            ],
+            "title": "Result"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "run_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Run At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "result",
+          "detail",
+          "run_at"
+        ],
+        "title": "Check",
+        "description": "One recorded check of a connection. detail is a code such as NO_ROUND_TRIP."
+      },
       "Connection": {
         "properties": {
           "connection_id": {
@@ -3604,6 +3705,136 @@
         ],
         "title": "Connection",
         "description": "verified_live_at is set only by a recorded round trip with the real platform."
+      },
+      "ConnectionDetail": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Connection Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "telegram",
+              "whatsapp",
+              "messenger",
+              "instagram",
+              "x",
+              "website",
+              "simulated",
+              "upload"
+            ],
+            "title": "Provider"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "account_ref": {
+            "type": "string",
+            "title": "Account Ref"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "authorized_test",
+              "simulated"
+            ],
+            "title": "Environment"
+          },
+          "receive_mode": {
+            "type": "string",
+            "enum": [
+              "webhook",
+              "polling",
+              "browser",
+              "fixture",
+              "upload"
+            ],
+            "title": "Receive Mode"
+          },
+          "auth_state": {
+            "type": "string",
+            "enum": [
+              "MISSING_CREDENTIALS",
+              "PENDING_APPROVAL",
+              "RESTRICTED",
+              "CONNECTED",
+              "ERROR",
+              "DISCONNECTED",
+              "SIMULATED"
+            ],
+            "title": "Auth State"
+          },
+          "verified_live_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Live At"
+          },
+          "last_inbound_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Inbound At"
+          },
+          "last_outbound_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Outbound At"
+          },
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/Capability"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connection_id",
+          "provider",
+          "label",
+          "account_ref",
+          "environment",
+          "receive_mode",
+          "auth_state",
+          "verified_live_at",
+          "last_inbound_at",
+          "last_outbound_at",
+          "capabilities",
+          "checks"
+        ],
+        "title": "ConnectionDetail",
+        "description": "checks holds the newest first, so it says why a connection is not working yet."
       },
       "ConsentRevocation": {
         "properties": {

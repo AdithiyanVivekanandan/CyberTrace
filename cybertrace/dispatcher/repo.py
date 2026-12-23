@@ -41,6 +41,7 @@ class Target:
     receive_mode: str
     auth_state: str
     secret_ref: str | None
+    account_ref: str
 
 
 async def pending(connection: AsyncConnection, limit: int) -> list[Pending]:
@@ -83,7 +84,8 @@ async def lock_target(connection: AsyncConnection, item: Pending) -> Target | No
             "SELECT d.dispatch_id, d.proposal_id, d.case_id, d.thread_id, d.engagement_id,"
             " d.origin, d.content_text, d.epoch, t.route_id, t.connection_id,"
             " t.provider_thread_ref, e.allowed_actions, e.max_sends_per_hour, c.tenant_id,"
-            " c.provider, c.environment, c.receive_mode, c.auth_state, c.secret_ref"
+            " c.provider, c.environment, c.receive_mode, c.auth_state, c.secret_ref,"
+            " c.account_ref"
             " FROM chat.dispatches d"
             " JOIN chat.threads t ON t.thread_id = d.thread_id"
             " JOIN control.engagements e ON e.engagement_id = d.engagement_id"

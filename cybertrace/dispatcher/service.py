@@ -93,9 +93,11 @@ class Dispatcher:
                 target = await repo.lock_target(case, item)
                 if target is None:
                     return None
-                reason = await self.refusal(case, target)
-                connector = None if reason else self.open_connector(target)
-                if connector is None:
+                connector = self.open_connector(target)
+                reason = await self.refusal(case, target) or await self.window_closed(
+                    connector, target
+                )
+                if connector is None or reason:
                     await self.hold_back(case, target, reason or "NO_CONNECTOR")
                     return None
                 intent = await self.record_intent(target)
@@ -147,8 +149,32 @@ class Dispatcher:
             )
             return list(result.scalars())
 
+    async def window_closed(self, connector: Connector | None, target: Target) -> str | None:
+        """Meta allows a reply only for a while after the participant's last message.
+
+        The time of a message is the platform's, unless that is later than when we stored it.
+        """
+        if connector is None or connector.reply_window is None:
+            return None
+        async with self.evidence.begin() as evidence:
+            last = await evidence.execute(
+                text(
+                    "SELECT max(least(provider_time, captured_at)) > now() - :window"
+                    " FROM capture.events WHERE connection_id = :connection_id"
+                    " AND provider_thread_ref = :thread_ref AND case_id = :case_id"
+                    " AND direction = 'inbound' AND kind = 'message_received'"
+                ),
+                {
+                    "window": connector.reply_window,
+                    "connection_id": target.connection_id,
+                    "thread_ref": target.provider_thread_ref,
+                    "case_id": target.case_id,
+                },
+            )
+            return None if last.scalar_one() else "REPLY_WINDOW_CLOSED"
+
     def open_connector(self, target: Target) -> Connector | None:
-        return self.connectors.open(target.provider, target.secret_ref)
+        return self.connectors.open(target.provider, target.secret_ref, target.account_ref)
 
     async def hold_back(self, case: AsyncConnection, target: Target, reason: str) -> None:
         if reason in WAITING:
@@ -203,6 +229,7 @@ class Dispatcher:
             target.receive_mode,
             target.auth_state,
             target.secret_ref,
+            target.account_ref,
         )
         route = RouteInfo(target.route_id, target.case_id, target.engagement_id)
         event = ParsedEvent.model_validate(

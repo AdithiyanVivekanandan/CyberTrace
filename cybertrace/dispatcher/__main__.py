@@ -3,7 +3,6 @@
 from cybertrace.connectors.registry import Connectors
 from cybertrace.core.config import CaptureSettings, DatabaseSettings
 from cybertrace.core.http import create_http_client
-from cybertrace.core.secrets import SecretStore
 from cybertrace.dispatcher.service import Dispatcher
 from cybertrace.runtime import Pools, Serve, repeat, run_service
 
@@ -15,9 +14,7 @@ def prepare(databases: DatabaseSettings) -> Serve:
 
     async def serve(engines: Pools) -> None:
         async with create_http_client() as http:
-            secrets = SecretStore(settings.secrets_dir)
-            connectors = Connectors(http, secrets, settings.telegram_api_url)
-            dispatcher = Dispatcher(engines, connectors)
+            dispatcher = Dispatcher(engines, Connectors.configured(http, settings))
 
             async def work() -> float:
                 return 0 if await dispatcher.run_once() else IDLE_S

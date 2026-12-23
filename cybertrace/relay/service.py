@@ -6,6 +6,7 @@ from pydantic import JsonValue
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from cybertrace.connectors.base import status_of
 from cybertrace.core.logging import LogEvent
 from cybertrace.db import audit, jobs
 from cybertrace.db.errors import sqlstate
@@ -109,10 +110,15 @@ async def record(
     routing: Routing,
 ) -> None:
     """Write everything that follows from one event, or nothing if it arrived before."""
+    if event.kind == "delivery_status" and event.engagement_id:
+        # Before the thread's lock, in the same order as the dispatcher.
+        await repo.lock_engagement(case, event.engagement_id)
     thread = await repo.lock_thread(case, event) if event.route_id else None
     thread_id = thread.thread_id if thread else None
     if not await repo.insert_inbox(case, event, thread_id):
         return
+    if thread and event.kind == "delivery_status":
+        await apply_status(case, case_id, event, thread)
     may_converse = False
     if thread and event.direction != "none":
         may_converse = await add_turn(case, event, thread, history, routing)
@@ -132,6 +138,27 @@ async def record(
         "thread_id": str(thread_id) if thread_id else None,
     }
     await audit.emit(case, case_id, "message.captured", reference)
+
+
+async def apply_status(
+    case: AsyncConnection, case_id: UUID, event: CapturedEvent, thread: Thread
+) -> None:
+    """Record that a sent message was delivered, read or lost after all.
+
+    A status can arrive before the send call has returned. Then the event waits for the next try.
+    """
+    status = status_of(event.provider_event_id).upper()
+    if status == "SENT":
+        return  # ACCEPTED says this already.
+    dispatch_id = await repo.find_dispatch(case, thread.thread_id, event.provider_message_ref)
+    if dispatch_id is None:
+        if await repo.is_sending(case, thread.thread_id):
+            raise NotRelayedError("SEND_NOT_FINISHED")
+        return  # Not a message that we sent.
+    await repo.insert_delivery_event(case, case_id, dispatch_id, status, event)
+    if await repo.advance_dispatch(case, dispatch_id, status):
+        payload: dict[str, JsonValue] = {"dispatch_id": str(dispatch_id), "status": status}
+        await audit.emit(case, case_id, "dispatch.updated", payload)
 
 
 async def add_turn(

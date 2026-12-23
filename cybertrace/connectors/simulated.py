@@ -1,8 +1,7 @@
 """The simulated platform: signed batches of messages, edits and deletions."""
 
-import hashlib
-import hmac
 from collections.abc import Mapping
+from datetime import timedelta
 from typing import Annotated, Literal
 from uuid import uuid4
 
@@ -10,6 +9,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, SecretStr, Val
 
 from cybertrace.connectors.base import (
     AccountStatus,
+    Challenge,
     Element,
     MalformedDeliveryError,
     ParsedEvent,
@@ -18,6 +18,8 @@ from cybertrace.connectors.base import (
     Text,
     canonical,
     read_json,
+    same,
+    sign,
 )
 from cybertrace.domains.connections.schemas import CapabilityState, Operation
 
@@ -41,25 +43,20 @@ class Batch(BaseModel):
     elements: Annotated[list[object], Field(min_length=1, max_length=100)]
 
 
-def sign(body: bytes, secret: SecretStr) -> str:
-    """The same scheme as Meta: an HMAC of the exact bytes."""
-    return (
-        "sha256=" + hmac.new(secret.get_secret_value().encode(), body, hashlib.sha256).hexdigest()
-    )
-
-
 class SimulatedConnector:
     auth_method = "hmac_sha256"
     decoder_version = "simulated-1"
+    reply_window: timedelta | None = None
 
     def __init__(self, secret: SecretStr | None) -> None:
         self.secret = secret
 
     def verify(self, headers: Mapping[str, str], body: bytes) -> bool:
         sent = headers.get(SIGNATURE_HEADER, "")
-        return self.secret is not None and hmac.compare_digest(
-            sign(body, self.secret).encode(), sent.encode()
-        )
+        return self.secret is not None and same(sign(body, self.secret), sent)
+
+    def challenge(self, query: Mapping[str, str]) -> Challenge | None:
+        return None
 
     def parse(self, body: bytes) -> list[Element]:
         try:

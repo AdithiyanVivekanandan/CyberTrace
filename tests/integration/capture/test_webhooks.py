@@ -266,7 +266,8 @@ def test_unknown_connections(
     capture_url: str, migrated_server: PostgresServer, telegram_scene: Scene
 ) -> None:
     polled = add_scene(migrated_server, "telegram", "polling")
-    unsupported = add_scene(migrated_server, "whatsapp", "webhook")
+    # A website has no webhook connector. Every messaging platform has one since step 14.
+    unsupported = add_scene(migrated_server, "website", "webhook")
     marker = f"marker-{uuid4()}".encode()
     for reference in (uuid4(), "not-an-id", polled.connection_id, unsupported.connection_id):
         answer = httpx.post(f"{capture_url}/hooks/{reference}", content=marker)

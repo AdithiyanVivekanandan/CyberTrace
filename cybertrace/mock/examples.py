@@ -281,6 +281,17 @@ BUILT = [
         200,
         page(each(120, names.ConnectionState, "connection_id auth_state", **CONNECTION_BODY)),
     ),
+    Example(
+        "GET",
+        "/v1/connections/{connection_id}",
+        200,
+        {
+            "connection_id": CONNECTION,
+            "auth_state": "SIMULATED",
+            **CONNECTION_BODY,
+            "checks": [{"kind": "identity", "result": "pass", "detail": None, "run_at": NOW}],
+        },
+    ),
     Example("POST", "/v1/connections", 201, SIMULATED_CONNECTION),
     Example("POST", "/v1/connections/{connection_id}/verify", 200, SIMULATED_CONNECTION),
     Example("POST", "/v1/connections/{connection_id}/disconnect", 200, SIMULATED_CONNECTION),

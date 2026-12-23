@@ -10,7 +10,7 @@ from cybertrace.db import audit
 from cybertrace.db.idempotency import Reply, RequestKey, run_once
 from cybertrace.domains.auth.service import Caller
 from cybertrace.domains.connections import repo
-from cybertrace.domains.connections.schemas import Connection, NewConnection
+from cybertrace.domains.connections.schemas import Connection, ConnectionDetail, NewConnection
 
 
 def require_manager(caller: Caller) -> None:
@@ -29,6 +29,14 @@ async def get_connection(connection: AsyncConnection, connection_id: UUID) -> Co
 async def list_connections(caller: Caller, page: PageRequest) -> Page[Connection]:
     async with caller.transaction() as connection:
         return await repo.list_all(connection, page)
+
+
+async def read_connection(caller: Caller, connection_id: UUID) -> ConnectionDetail:
+    """A connection of the caller's tenant with its latest checks."""
+    async with caller.transaction() as connection:
+        found = await get_connection(connection, connection_id)
+        checks = await repo.list_checks(connection, connection_id)
+    return ConnectionDetail(**found.model_dump(), checks=checks)
 
 
 def first_state(new: NewConnection) -> ConnectionState:

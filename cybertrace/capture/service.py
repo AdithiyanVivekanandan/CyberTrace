@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from cybertrace.capture import repo
 from cybertrace.capture.repo import ConnectionInfo, RouteInfo
 from cybertrace.connectors.base import (
+    Challenge,
     Connector,
     Element,
     MalformedDeliveryError,
@@ -50,7 +51,7 @@ class Capture:
         2xx is returned only after the evidence is committed. Any exception means: send it again.
         """
         source = await self.find_webhook_connection(reference)
-        connector = self.connectors.open(source.provider, source.secret_ref) if source else None
+        connector = self.open(source)
         if source is None or connector is None:
             await self.reject(source, "unknown_connection", body)
             return 404
@@ -64,6 +65,22 @@ class Capture:
             return 200  # Sending the same bytes again cannot help.
         await self.store(source, connector, connector.auth_method, body, elements)
         return 200
+
+    async def answer_challenge(self, reference: str, query: Mapping[str, str]) -> Challenge | None:
+        source = await self.find_webhook_connection(reference)
+        connector = self.open(source)
+        if source is None or connector is None or source.auth_state == "DISCONNECTED":
+            await self.reject(source, "unknown_connection", b"")
+            return None
+        answer = connector.challenge(query)
+        if answer is None:
+            await self.reject(source, "bad_signature", b"")
+        return answer
+
+    def open(self, source: ConnectionInfo | None) -> Connector | None:
+        if source is None:
+            return None
+        return self.connectors.open(source.provider, source.secret_ref, source.account_ref)
 
     async def find_webhook_connection(self, reference: str) -> ConnectionInfo | None:
         try:
@@ -119,6 +136,8 @@ class Capture:
                 path, element = item.element.path, item.element.body
                 event_id = await repo.find_event(evidence, source, item.event)
                 if event_id is None:
+                    # A delivery status is the platform speaking about our message.
+                    status = item.event.kind == "delivery_status"
                     event_id = await repo.insert_event(
                         evidence,
                         source,
@@ -128,6 +147,8 @@ class Capture:
                         item.event,
                         item.route,
                         connector.decoder_version,
+                        "none" if status else "inbound",
+                        "system" if status else None,
                     )
                     await repo.insert_outbox(evidence, event_id)
                 await repo.insert_delivery(evidence, source, receipt_id, path, element, event_id)

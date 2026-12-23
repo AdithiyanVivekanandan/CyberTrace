@@ -30,6 +30,8 @@ class CapturedEvent:
     revision: int
     text_sha256: bytes | None
     captured_at: datetime
+    provider_event_id: str
+    provider_time: datetime | None
 
 
 @dataclass(frozen=True)
@@ -73,7 +75,8 @@ async def lease_events(evidence: AsyncConnection, token: UUID, limit: int) -> li
             " FROM due WHERE o.event_id = due.event_id RETURNING o.event_id)"
             " SELECT e.event_id, e.capture_seq, e.tenant_id, e.case_id, e.engagement_id,"
             " e.route_id, e.kind, e.direction, e.origin, e.connection_id, e.provider_thread_ref,"
-            " e.provider_message_ref, e.revision, e.text_sha256, e.captured_at"
+            " e.provider_message_ref, e.revision, e.text_sha256, e.captured_at,"
+            " e.provider_event_id, e.provider_time"
             " FROM leased JOIN capture.events e ON e.event_id = leased.event_id"
             " ORDER BY e.capture_seq"
         ),
@@ -374,3 +377,73 @@ async def flag_findings(
         {"event_ids": history.event_ids, "deleted_at": deleted_at},
     )
     return result.rowcount
+
+
+async def lock_engagement(connection: AsyncConnection, engagement_id: UUID) -> None:
+    """The lock under which the dispatcher records the outcome of a send."""
+    await connection.execute(
+        text("SELECT control.engagement_lock(:engagement_id)"), {"engagement_id": engagement_id}
+    )
+
+
+async def find_dispatch(
+    connection: AsyncConnection, thread_id: UUID, message_ref: str | None
+) -> UUID | None:
+    result = await connection.execute(
+        text(
+            "SELECT dispatch_id FROM chat.dispatches"
+            " WHERE thread_id = :thread_id AND provider_message_ref = :message_ref"
+        ),
+        {"thread_id": thread_id, "message_ref": message_ref},
+    )
+    return result.scalar_one_or_none()
+
+
+async def is_sending(connection: AsyncConnection, thread_id: UUID) -> bool:
+    result = await connection.execute(
+        text(
+            "SELECT EXISTS (SELECT 1 FROM chat.dispatches"
+            " WHERE thread_id = :thread_id AND status = 'SUBMITTING')"
+        ),
+        {"thread_id": thread_id},
+    )
+    return bool(result.scalar_one())
+
+
+async def insert_delivery_event(
+    connection: AsyncConnection,
+    case_id: UUID,
+    dispatch_id: UUID,
+    status: str,
+    event: CapturedEvent,
+) -> None:
+    await connection.execute(
+        text(
+            "INSERT INTO chat.delivery_events"
+            " (case_id, dispatch_id, status, event_id, provider_time)"
+            " VALUES (:case_id, :dispatch_id, :status, :event_id, :provider_time)"
+            " ON CONFLICT DO NOTHING"
+        ),
+        {
+            "case_id": case_id,
+            "dispatch_id": dispatch_id,
+            "status": status,
+            "event_id": event.event_id,
+            "provider_time": event.provider_time,
+        },
+    )
+
+
+async def advance_dispatch(connection: AsyncConnection, dispatch_id: UUID, status: str) -> bool:
+    """Move a sent dispatch forward. False if the statuses came out of order."""
+    result = await connection.execute(
+        text(
+            "UPDATE chat.dispatches d SET status = :status WHERE dispatch_id = :id"
+            " AND d.status IN ('ACCEPTED', 'DELIVERED') AND EXISTS ("
+            "SELECT 1 FROM chat.dispatch_transitions t"
+            " WHERE t.from_status = d.status AND t.to_status = :status)"
+            " RETURNING dispatch_id"
+        ),
+        {"id": dispatch_id, "status": status},
+    )
+    return result.first() is not None

@@ -100,6 +100,9 @@ class CaptureSettings(EnvironmentSettings):
     capture_port: int = Field(default=8003, ge=0, le=65535)
     secrets_dir: Path = Path("/run/secrets")
     telegram_api_url: HttpUrl = "https://api.telegram.org"
+    graph_api_url: HttpUrl = "https://graph.facebook.com"
+    instagram_api_url: HttpUrl = "https://graph.instagram.com"
+    x_api_url: HttpUrl = "https://api.x.com"
 
 
 class WorkerSettings(EnvironmentSettings):

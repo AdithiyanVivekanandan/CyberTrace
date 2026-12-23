@@ -139,6 +139,7 @@ ROWS = [
     Row("GET", CASE + "/remarks", MEMBERS_READ),
     Row("GET", CASE + "/stream", MEMBERS_READ),
     Row("GET", "/v1/connections", ANYONE_READS),
+    Row("GET", "/v1/connections/{connection_id}", "200 200 200 200 200 401 404"),
     Row(
         "POST",
         "/v1/connections",
