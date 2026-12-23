@@ -87,6 +87,24 @@ def local_url(value: str) -> str:
     return value
 
 
+class BrowserAccess(EnvironmentSettings):
+    """Where the browser process is, and the secret that opens it."""
+
+    browser_url: HttpUrl = "http://127.0.0.1:8005"
+    browser_secret: SecretStr | None = None
+
+
+class BrowserSettings(BrowserAccess):
+    """The browser process has no database. It reaches the model gateway and the visited sites."""
+
+    browser_host: str = "127.0.0.1"
+    browser_port: int = Field(default=8005, ge=0, le=65535)
+    gateway_url: Annotated[HttpUrl, AfterValidator(local_url)] = "http://127.0.0.1:8002"
+    chromium_path: str | None = None  # Blank means the browser that Playwright installed.
+    browser_headed: bool = False  # A visible window, to watch a visit.
+    agents: dict[str, str] = Field(default_factory=dict)
+
+
 class GatewaySettings(EnvironmentSettings):
     """The model server speaks the OpenAI protocol: Ollama, vLLM and others.
 
@@ -115,6 +133,10 @@ class CaptureSettings(EnvironmentSettings):
     graph_api_url: HttpUrl = "https://graph.facebook.com"
     instagram_api_url: HttpUrl = "https://graph.instagram.com"
     x_api_url: HttpUrl = "https://api.x.com"
+
+
+class DispatcherSettings(CaptureSettings, BrowserAccess):
+    """The dispatcher sends to the platforms, and to websites through the browser process."""
 
 
 class WorkerSettings(IntakeAccess):

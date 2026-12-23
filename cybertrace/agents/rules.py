@@ -22,6 +22,7 @@ from cybertrace_contracts.agents import (
     MentionsResult,
     NavigatorRequest,
     NavigatorResult,
+    PageElement,
     Pattern,
     ProfilingRequest,
     ProfilingResult,
@@ -223,8 +224,60 @@ def profile(request: ProfilingRequest, model: AgentModel) -> ProfilingResult:
     )
 
 
+# Words on the controls of an enquiry form or a chat widget. Nothing here names a particular shop.
+MESSAGE_FIELD = re.compile(
+    r"messag|enquir|inquir|question|query|comment|chat|type|write|ask|செய்தி|संदेश", re.IGNORECASE
+)
+OTHER_FIELD = re.compile(r"search|e-?mail|phone|mobile|name|coupon|quantity", re.IGNORECASE)
+SEND_CONTROL = re.compile(r"\b(send|submit|post|ask|enquire|inquire)\b|அனுப்பு|भेजें", re.IGNORECASE)
+OPEN_CONTROL = re.compile(r"chat|messag|contact|enquir|inquir|help|support|ask", re.IGNORECASE)
+
+
 def navigate(request: NavigatorRequest, model: AgentModel) -> NavigatorResult:
-    """Never touches a page: a person takes over."""
+    """Find the message field, fill it and send it once. Where that is unclear, a person decides.
+
+    The browser marks a filled field with [filled] and a control it has pressed with [tried].
+    """
+    fields = [item for item in request.elements if item.role == "text_input"]
+    controls = [item for item in request.elements if item.role in ("button", "link")]
+    filled = next((item for item in fields if item.label.endswith("[filled]")), None)
+    if filled:
+        # The send control usually follows its field, so those come first.
+        after = request.elements.index(filled)
+        nearby = sorted(controls, key=lambda item: request.elements.index(item) < after)
+        send = next((item for item in nearby if is_send(item)), None)
+        return step("submit", send, "SEND_CONTROL", "NO_SEND_CONTROL")
+    free = [item for item in fields if not OTHER_FIELD.search(item.label)]
+    field = next((item for item in free if MESSAGE_FIELD.search(item.label)), None)
+    if field or len(free) == 1:
+        return step("fill", field or free[0], "MESSAGE_FIELD", "NO_MESSAGE_FIELD")
+    opener = next(
+        (
+            item
+            for item in controls
+            if OPEN_CONTROL.search(item.label) and not item.label.endswith("[tried]")
+        ),
+        None,
+    )
+    return step("click", opener, "OPEN_CONTROL", "NO_MESSAGE_FIELD")
+
+
+def is_send(control: PageElement) -> bool:
+    """A control that was pressed to open the box is not the one that sends."""
+    return bool(SEND_CONTROL.search(control.label)) and not control.label.endswith("[tried]")
+
+
+def step(
+    action: Literal["click", "fill", "submit"],
+    element: PageElement | None,
+    reason: str,
+    otherwise: str,
+) -> NavigatorResult:
+    """The action on the element, or a hand-over to a person if there is none."""
+    if element is None:
+        return NavigatorResult(
+            schema_version="1", action="escalate", element_ref=None, reason_code=otherwise
+        )
     return NavigatorResult(
-        schema_version="1", action="escalate", element_ref=None, reason_code="NO_NAVIGATOR"
+        schema_version="1", action=action, element_ref=element.ref, reason_code=reason
     )

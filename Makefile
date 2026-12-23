@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 GATES := lint format types test frozen database database-migrated audit secrets
 .DEFAULT_GOAL := check
-.PHONY: check sync up down migrate logins api mock openapi gateway benchmark capture intake relay worker dispatcher reconciler evaluate transcripts check-agents fmt $(GATES)
+.PHONY: check sync chromium up down migrate logins api mock openapi gateway benchmark capture intake browser shops relay worker dispatcher reconciler evaluate transcripts check-agents fmt $(GATES)
 
 # Runs every gate, four at a time, reports all failures, and fails if any gate failed.
 check:
@@ -10,6 +10,10 @@ check:
 
 sync:
 	uv sync --locked --quiet
+
+# The browser for website visits and their tests. It downloads only when it is missing.
+chromium: sync
+	uv run --no-sync playwright install chromium
 
 lint: sync
 	uv run --no-sync ruff check .
@@ -20,7 +24,7 @@ format: sync
 types: sync
 	uv run --no-sync mypy
 
-test: sync
+test: chromium
 	uv run --no-sync pytest --numprocesses=4
 
 frozen:
@@ -71,6 +75,14 @@ capture: sync
 # Takes uploads from the API and fetches approved pages for the worker. Never make it public.
 intake: sync
 	uv run --no-sync --env-file .env python -m cybertrace.capture.intake
+
+# Visits websites when the dispatcher asks.
+browser: chromium
+	uv run --no-sync --env-file .env python -m cybertrace.browser
+
+# Two demo shops on ports 8010 and 8011. Add ARGS=--changed for the changed layouts.
+shops: sync
+	uv run --no-sync python -m cybertrace.shops $(ARGS)
 
 # Copies captured events to case_db and starts their jobs. More than one may run.
 relay: sync
