@@ -71,7 +71,7 @@ async def record(agent: Conversation, model: Completer, messages: list[str]) -> 
         why = f" {', '.join(verdict.reasons)}" if verdict.reasons else ""
         lines.append(f"- **Agent:** {shown}")
         lines.append(f"  - {answer.action}, {answer.reason_code}, {verdict.status}{why}")
-        if answer.draft and verdict.reasons == ["AUTO_SEND_OFF"]:
+        if answer.draft and set(verdict.reasons) <= {"AUTO_SEND_OFF"}:
             turns.append(turn("bot", answer.draft))
     return lines
 
