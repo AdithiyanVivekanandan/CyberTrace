@@ -1,0 +1,98 @@
+"""Runs workers in the test process, and looks at what they left behind."""
+
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from datetime import timedelta
+
+from cybertrace.db.logins import Database
+from cybertrace.worker.checkpoints import open_checkpointer
+from cybertrace.worker.graph import Step
+from cybertrace.worker.runner import Worker
+from tests.conftest import PostgresServer
+from tests.integration.evidence import with_engines
+from tests.integration.scene import Scene
+
+Make = Callable[..., Worker]
+Steps = Callable[[Mapping], dict[str, Sequence[Step]]]  # type: ignore[type-arg]
+
+
+def with_workers[Result](
+    server: PostgresServer, steps: Steps, work: Callable[[Make], Awaitable[Result]]
+) -> Result:
+    """Run async code that can make any number of workers over one set of pools."""
+
+    async def run(engines: Mapping) -> Result:  # type: ignore[type-arg]
+        async with open_checkpointer(server.settings()) as checkpointer:
+
+            def make(lease_s: float = 30, agent_timeout_s: float = 20) -> Worker:
+                return Worker(
+                    engines[Database.CASE],
+                    steps(engines),
+                    checkpointer,
+                    timedelta(seconds=lease_s),
+                    agent_timeout_s,
+                )
+
+            return await work(make)
+
+    return with_engines(server, "worker", run)
+
+
+def drain(server: PostgresServer, steps: Steps) -> None:
+    """Run every job that is ready."""
+
+    async def work(make: Make) -> None:
+        worker = make()
+        while await worker.run_once():
+            pass
+
+    with_workers(server, steps, work)
+
+
+def rows(scene: Scene, query: str, *values: object) -> list[tuple]:  # type: ignore[type-arg]
+    with scene.case_db() as admin:
+        return admin.execute(query.encode(), values or (scene.case_id,)).fetchall()
+
+
+def jobs(scene: Scene) -> list[tuple]:  # type: ignore[type-arg]
+    return rows(
+        scene,
+        "SELECT status, attempts, last_error_code FROM work.jobs WHERE case_id = %s"
+        " ORDER BY created_at",
+    )
+
+
+def runs(scene: Scene) -> list[tuple]:  # type: ignore[type-arg]
+    return rows(
+        scene,
+        "SELECT agent, attempt, invocation_no, outcome, error_code FROM work.agent_runs"
+        " WHERE case_id = %s ORDER BY started_at, invocation_no",
+    )
+
+
+def journal(scene: Scene, action: str) -> int:
+    query = "SELECT count(*) FROM audit.journal WHERE case_id = %s AND action = %s"
+    return int(rows(scene, query, scene.case_id, action)[0][0])
+
+
+def expire_leases(scene: Scene) -> None:
+    with scene.case_db() as admin:
+        admin.execute(
+            "UPDATE work.jobs SET lease_until = now() - interval '1 second' WHERE case_id = %s",
+            (scene.case_id,),
+        )
+
+
+def run_now(scene: Scene) -> None:
+    with scene.case_db() as admin:
+        admin.execute(
+            "UPDATE work.jobs SET next_run_at = now() WHERE case_id = %s", (scene.case_id,)
+        )
+
+
+def forget_jobs(server: PostgresServer) -> None:
+    """Other tests leave jobs behind. A worker would claim them."""
+    with server.connect_as_superuser(Database.CASE) as admin:
+        admin.execute(
+            "UPDATE work.jobs SET status = 'COMPLETE', lease_token = NULL, lease_until = NULL"
+            " WHERE status <> 'COMPLETE'"
+        )

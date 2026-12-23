@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 09. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
+Current step: 10. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ Current step: 09. Steps 02, 03 and 05 are clean. Step 04 waits for re-review aft
 | 07 Model gateway and Qwen benchmark | Built, not reviewed | `tests/gateway`, `docs/benchmarks/` | See below |
 | 08 Capture, simulated and Telegram connectors | Built, not reviewed. Telegram is not live yet | `tests/integration/capture`, `tests/unit/test_connectors.py`, 15 SQL checks in `db/tests/capture_functions_case.sql` and `number_edits_evidence.sql` | See below |
 | 09 Relay and evidence reader | Built, not reviewed | `tests/integration/relay`, 6 SQL checks in `db/tests/relay_case.sql` | See below |
+| 10 Worker loop and LangGraph host | Built, not reviewed | `tests/integration/worker` | See below |
 
 ## Step 01
 
@@ -186,3 +187,21 @@ Not tested
 Limits
 - An event that can never be relayed is tried again every five minutes. The case gets an alert every 15 minutes until someone looks.
 - Findings that are committed after their message was deleted must be flagged by the commit step (step 11).
+
+## Step 10
+
+A job's steps are a LangGraph graph whose thread is the job ID. Every transaction of a job ends with `heartbeat` or `complete_job`, so a lost lease rolls back.
+
+Tested
+- IT9: a real worker process killed while it reads, while it calls the agent and before it commits. Another one finishes the job once, and both calls are in `agent_runs`.
+- Fifty jobs across four worker processes finish once each.
+- A worker that wakes after losing its lease writes nothing. A lost lease cancels the running call.
+- A raising, hanging or invalid agent is recorded with its outcome, and nothing else is committed.
+- The last attempt waits as `RETRY_WAIT` and then becomes `DEAD_LETTER`, with a live update (`case_0007`).
+- A retry continues after the last finished step. The checkpoint tables hold no message text.
+- A stopped worker gives its job back.
+
+Not tested
+- A database that restarts while a job runs.
+- Old checkpoints are never deleted.
+

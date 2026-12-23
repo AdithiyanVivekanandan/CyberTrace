@@ -15,6 +15,7 @@ from cybertrace.db.baseline import ROOT
 from cybertrace.db.bootstrap import set_up_logins
 from cybertrace.db.errors import MigrationError
 from cybertrace.db.logins import LOGINS, Database
+from cybertrace.worker.checkpoints import create_tables as create_checkpoint_tables
 
 logger = logging.getLogger(__name__)
 
@@ -101,6 +102,7 @@ def migrate(settings: DatabaseSettings) -> None:
             with connect(settings, database, database) as connection:
                 set_up_logins(connection, database, passwords)
             logger.info(READY[database])
+        create_checkpoint_tables(settings)
 
 
 def main() -> None:
