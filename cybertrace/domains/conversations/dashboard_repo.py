@@ -38,12 +38,14 @@ TURNS = text(
     " AND (t.direction = 'inbound' OR d.status = ANY(:sent))"
     " ORDER BY t.seq LIMIT :limit OFFSET :offset"
 )
+# A held reply past its time can no longer be decided, so it is not listed as waiting.
 PROPOSALS = text(
-    "SELECT proposal_id, status, thread_id, action, reason_code, draft_text,"
+    "SELECT * FROM (SELECT proposal_id, CASE WHEN status = 'NEEDS_REVIEW' AND expires_at <= now()"
+    " THEN 'EXPIRED' ELSE status END AS status, thread_id, action, reason_code, draft_text,"
     " encode(draft_sha256, 'hex') AS draft_sha256,"
     " ARRAY(SELECT jsonb_array_elements_text(coalesce(policy_result->'reasons', '[]'))) AS reasons,"
-    " epoch, expires_at, created_at FROM chat.proposals WHERE case_id = :case_id"
-    " AND (CAST(:status AS text) IS NULL OR status = :status)"
+    " epoch, expires_at, created_at FROM chat.proposals WHERE case_id = :case_id) listed"
+    " WHERE CAST(:status AS text) IS NULL OR status = :status"
     " ORDER BY created_at DESC, proposal_id LIMIT :limit OFFSET :offset"
 )
 
