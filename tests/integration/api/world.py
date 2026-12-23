@@ -25,6 +25,8 @@ class World:
     participant_id: UUID
     connection_id: UUID
     engagement_id: UUID
+    thread_id: UUID
+    dispatch_id: UUID
 
     def path(self, template: str) -> str:
         return template.format(**{name: str(value) for name, value in vars(self).items()})
@@ -86,6 +88,7 @@ def add_connection(admin: psycopg.Connection, tenant_id: UUID, provider: str = "
 def add_world(api: Api, people: People) -> World:
     """A simulation case with one consenting participant and one PENDING engagement."""
     case_id, participant_id, engagement_id = uuid4(), uuid4(), uuid4()
+    route_id, thread_id, dispatch_id = uuid4(), uuid4(), uuid4()
     lead = people.users["lead"].user_id
     with api.admin() as admin:
         connection_id = add_connection(admin, people.tenant_id)
@@ -112,7 +115,24 @@ def add_world(api: Api, people: People) -> World:
             " VALUES (%s, %s, %s, %s, %s, 'test', now() + interval '1 day', %s)",
             (engagement_id, people.tenant_id, case_id, participant_id, connection_id, lead),
         )
-    return World(case_id, participant_id, connection_id, engagement_id)
+        admin.execute(
+            "INSERT INTO control.thread_routes (route_id, case_id, engagement_id, connection_id,"
+            " provider_thread_ref, created_by) VALUES (%s, %s, %s, %s, 'thread-w', %s)",
+            (route_id, case_id, engagement_id, connection_id, lead),
+        )
+        admin.execute(
+            "INSERT INTO chat.threads (thread_id, case_id, engagement_id, route_id, connection_id,"
+            " provider_thread_ref) VALUES (%s, %s, %s, %s, %s, 'thread-w')",
+            (thread_id, case_id, engagement_id, route_id, connection_id),
+        )
+        admin.execute(
+            "INSERT INTO chat.dispatches (dispatch_id, action_id, case_id, thread_id,"
+            " engagement_id, kind, origin, actor_user_id, content_text, content_sha256, epoch)"
+            " VALUES (%s, %s, %s, %s, %s, 'chat_message', 'investigator', %s, 'hi',"
+            " sha256('hi'), 1)",
+            (dispatch_id, uuid4(), case_id, thread_id, engagement_id, lead),
+        )
+    return World(case_id, participant_id, connection_id, engagement_id, thread_id, dispatch_id)
 
 
 def send(

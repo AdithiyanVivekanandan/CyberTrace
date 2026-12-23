@@ -8,35 +8,18 @@ import pytest
 
 from cybertrace.gateway.schemas import ModelAnswer, ModelCall
 from tests.conftest import PostgresServer
-from tests.integration.evidence import add_event, relay_all
-from tests.integration.scene import Scene, add_scene
+from tests.integration.scene import Scene
 from tests.integration.worker.harness import (
     ScriptedModel,
+    approved_scene,
     drain,
     jobs,
     real_steps,
     reply,
     rows,
     runs,
+    say,
 )
-
-
-def approved_scene(server: PostgresServer) -> Scene:
-    """An engagement in which the agent may reply and ask by itself."""
-    scene = add_scene(server)
-    with scene.case_db() as admin:
-        admin.execute(
-            "UPDATE control.engagements SET allowed_actions = '{auto_reply,ask_questions}'"
-            " WHERE case_id = %s",
-            (scene.case_id,),
-        )
-    return scene
-
-
-def say(server: PostgresServer, scene: Scene, *messages: str) -> None:
-    for message in messages:
-        add_event(scene, message)
-    relay_all(server)
 
 
 def proposals(scene: Scene) -> list[tuple]:  # type: ignore[type-arg]

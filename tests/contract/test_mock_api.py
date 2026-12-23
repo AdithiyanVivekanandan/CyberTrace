@@ -21,6 +21,7 @@ from cybertrace.api.openapi import FILE, openapi_text
 from cybertrace.domains.auth.router import router as auth
 from cybertrace.domains.cases.router import router as cases
 from cybertrace.domains.connections.router import router as connections
+from cybertrace.domains.dispatch.router import router as dispatch
 from cybertrace.domains.engagements.router import router as engagements
 from cybertrace.mock.examples import BUILT, LATER, Example
 from cybertrace.mock.server import create_mock
@@ -47,7 +48,7 @@ def ask(app: FastAPI, method: str, path: str, **headers: str) -> httpx.Response:
 
 def models() -> dict[tuple[str, str], type[BaseModel] | None]:
     """The response model of every built endpoint."""
-    routers: list[APIRouter] = [auth, cases, engagements, connections]
+    routers: list[APIRouter] = [auth, cases, engagements, connections, dispatch]
     return {
         (method, "/v1" + route.path): route.response_model
         for router in routers

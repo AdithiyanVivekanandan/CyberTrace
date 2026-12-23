@@ -82,6 +82,20 @@ ROWS = [
         MEMBERS_CREATE,
         {"provider_thread_ref": "thread-a"},
     ),
+    Row("GET", CASE + "/dispatches", MEMBERS_READ),
+    # The engagement is still PENDING and the send is not UNKNOWN: whoever may act gets 422.
+    Row(
+        "POST",
+        CASE + "/threads/{thread_id}/manual-replies",
+        "422 422 403 403 403 401 403",
+        {"text": "hello", "expected_epoch": 1},
+    ),
+    Row(
+        "POST",
+        CASE + "/dispatches/{dispatch_id}/reconcile",
+        "422 422 403 403 403 401 403",
+        {"outcome": "failed", "note": "checked on the phone"},
+    ),
     Row("GET", "/v1/connections", ANYONE_READS),
     Row(
         "POST",

@@ -17,7 +17,7 @@ from tests.conftest import PostgresServer, docker, start_postgres
 
 FILES = {Database.EVIDENCE: "001_evidence_db.sql", Database.CASE: "002_case_db.sql"}
 BASELINE = Path(__file__).parents[2] / "db" / "baseline"
-CASE_HEAD = "case_0007"
+CASE_HEAD = "case_0008"
 
 
 @pytest.fixture

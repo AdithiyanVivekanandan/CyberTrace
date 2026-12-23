@@ -142,7 +142,7 @@ def test_a_case_from_start_to_consent_withdrawal(api: Api, people: People, lead:
             "SELECT status FROM control.thread_routes WHERE route_id = %s", (route["route_id"],)
         )
         assert routes.fetchall() == [("revoked",)]
-    world = World(UUID(case["case_id"]), uuid4(), uuid4(), uuid4())
+    world = World(UUID(case["case_id"]), *(uuid4() for _ in range(5)))
     assert journal(api, world) == [
         "case.create",
         "membership.grant",

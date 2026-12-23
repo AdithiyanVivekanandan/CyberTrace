@@ -15,8 +15,8 @@ from cybertrace.worker.runner import Worker
 from cybertrace.worker.steps import build_steps
 from cybertrace.worker.tools import Tools
 from tests.conftest import PostgresServer
-from tests.integration.evidence import with_engines
-from tests.integration.scene import Scene
+from tests.integration.evidence import add_event, relay_all, with_engines
+from tests.integration.scene import Scene, add_scene
 
 Make = Callable[..., Worker]
 Steps = Callable[[Mapping], dict[str, Sequence[Step]]]  # type: ignore[type-arg]
@@ -81,6 +81,24 @@ def real_steps(model: Completer | None = None, team: Team | None = None) -> Step
         return build_steps(tools)
 
     return steps
+
+
+def approved_scene(server: PostgresServer) -> Scene:
+    """An engagement in which the agent may reply and ask by itself."""
+    scene = add_scene(server)
+    with scene.case_db() as admin:
+        admin.execute(
+            "UPDATE control.engagements SET allowed_actions = '{auto_reply,ask_questions}'"
+            " WHERE case_id = %s",
+            (scene.case_id,),
+        )
+    return scene
+
+
+def say(server: PostgresServer, scene: Scene, *messages: str) -> None:
+    for message in messages:
+        add_event(scene, message)
+    relay_all(server)
 
 
 def rows(scene: Scene, query: str, *values: object) -> list[tuple]:  # type: ignore[type-arg]

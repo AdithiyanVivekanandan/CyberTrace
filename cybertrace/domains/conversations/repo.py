@@ -35,7 +35,7 @@ class ThreadState:
         )
 
 
-async def thread_state(connection: AsyncConnection, thread_id: UUID) -> ThreadState:
+async def thread_state(connection: AsyncConnection, thread_id: UUID) -> ThreadState | None:
     result = await connection.execute(
         text(
             "SELECT t.engagement_id, t.automation_hold, t.timeline_version, e.mode,"
@@ -46,7 +46,19 @@ async def thread_state(connection: AsyncConnection, thread_id: UUID) -> ThreadSt
         ),
         {"thread_id": thread_id},
     )
-    return ThreadState(**result.mappings().one())
+    row = result.mappings().first()
+    return ThreadState(**row) if row else None
+
+
+async def threads_of(connection: AsyncConnection, engagement_id: UUID) -> list[UUID]:
+    result = await connection.execute(
+        text(
+            "SELECT thread_id FROM chat.threads WHERE engagement_id = :engagement_id"
+            " ORDER BY thread_id"
+        ),
+        {"engagement_id": engagement_id},
+    )
+    return list(result.scalars())
 
 
 async def observations(connection: AsyncConnection, event_ids: list[UUID]) -> list[Observation]:
@@ -66,13 +78,16 @@ async def observations(connection: AsyncConnection, event_ids: list[UUID]) -> li
     return [Observation(**row) for row in result.mappings()][::-1]
 
 
-async def is_answered(connection: AsyncConnection, thread_id: UUID, event_id: UUID) -> bool:
+async def is_answered(
+    connection: AsyncConnection, thread_id: UUID, event_id: UUID, epoch: int
+) -> bool:
+    """A proposal from before a pause or resume answers nothing, as it can no longer be sent."""
     result = await connection.execute(
         text(
             "SELECT EXISTS (SELECT 1 FROM chat.proposals WHERE thread_id = :thread_id"
-            " AND status <> 'STALE' AND :event_id = ANY(context_event_ids))"
+            " AND epoch = :epoch AND status <> 'STALE' AND :event_id = ANY(context_event_ids))"
         ),
-        {"thread_id": thread_id, "event_id": event_id},
+        {"thread_id": thread_id, "event_id": event_id, "epoch": epoch},
     )
     return bool(result.scalar_one())
 

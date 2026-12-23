@@ -31,6 +31,13 @@ def waits_for_an_answer(entries: list[Entry], event_id: UUID) -> bool:
     return bool(messages) and messages[-1].event_id == event_id
 
 
+async def state_of(connection: AsyncConnection, thread_id: UUID) -> ThreadState:
+    """A job names a thread of its own case. If it is gone, the job fails."""
+    if state := await repo.thread_state(connection, thread_id):
+        return state
+    raise LookupError("thread not found")
+
+
 async def reply(
     reader: EvidenceReader,
     agent: Agent[ConversationRequest, ConversationResult],
@@ -38,9 +45,9 @@ async def reply(
     run: JobRun,
 ) -> None:
     async with run.read() as connection:
-        state = await repo.thread_state(connection, run.thread_id)
+        state = await state_of(connection, run.thread_id)
         entries = await history.entries(connection, run.thread_id)
-        answered = await repo.is_answered(connection, run.thread_id, run.event_id)
+        answered = await repo.is_answered(connection, run.thread_id, run.event_id, state.epoch)
         found = await repo.observations(connection, [entry.event_id for entry in entries])
         rules = await case_rules(connection, run.case_id)
     if answered or not state.may_reply or not waits_for_an_answer(entries, run.event_id):
@@ -63,7 +70,7 @@ async def reply(
     )
     async with run.commit() as connection:
         await repo.lock_thread(connection, run.thread_id)
-        now = await repo.thread_state(connection, run.thread_id)
+        now = await state_of(connection, run.thread_id)
         latest = await history.entries(connection, run.thread_id)
         fresh = now.epoch == state.epoch and inbound(latest) == inbound(entries)
         await store(connection, run, result, now, window, summary, turns, fresh)

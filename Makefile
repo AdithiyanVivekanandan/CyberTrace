@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 GATES := lint format types test frozen database database-migrated audit secrets
 .DEFAULT_GOAL := check
-.PHONY: check sync up down migrate logins api mock openapi gateway benchmark capture relay worker evaluate transcripts check-agents fmt $(GATES)
+.PHONY: check sync up down migrate logins api mock openapi gateway benchmark capture relay worker dispatcher reconciler evaluate transcripts check-agents fmt $(GATES)
 
 # Runs every gate, four at a time, reports all failures, and fails if any gate failed.
 check:
@@ -75,6 +75,14 @@ relay: sync
 # Runs agent jobs. More than one may run.
 worker: sync
 	uv run --no-sync --env-file .env python -m cybertrace.worker
+
+# Sends allowed replies. Nothing else sends anything outside.
+dispatcher: sync
+	uv run --no-sync --env-file .env python -m cybertrace.dispatcher
+
+# Marks abandoned sends UNKNOWN and ends expired engagements.
+reconciler: sync
+	uv run --no-sync --env-file .env python -m cybertrace.reconciler
 
 # Prints the accuracy of extraction and of the safety filter on the labelled fixtures.
 evaluate: sync

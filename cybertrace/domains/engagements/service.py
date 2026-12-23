@@ -12,6 +12,7 @@ from cybertrace.domains.auth.service import Caller
 from cybertrace.domains.cases import service as cases
 from cybertrace.domains.cases.schemas import Case
 from cybertrace.domains.connections import service as connections
+from cybertrace.domains.conversations import threads
 from cybertrace.domains.engagements import repo
 from cybertrace.domains.engagements.schemas import (
     Engagement,
@@ -84,6 +85,8 @@ async def run_command(
                         "EPOCH_CONFLICT", "This engagement changed. Reload and try again."
                     ) from error
                 raise
+            if command.command == "resume":
+                await threads.answer_again(connection, case_id, engagement_id, status.epoch)
             return Reply.of(200, status)
 
         # The database function would answer a repeat with the current state, not the first result.

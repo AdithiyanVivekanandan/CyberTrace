@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 12. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
+Current step: 13. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -17,6 +17,7 @@ Current step: 12. Steps 02, 03 and 05 are clean. Step 04 waits for re-review aft
 | 10 Worker loop and LangGraph host | Built, not reviewed | `tests/integration/worker` | See below |
 | 11 Connect the extraction agents | Built, not reviewed; stand-in agents | `tests/integration/worker/test_extraction.py`, `tests/unit/test_normalize.py`, `tests/contract/test_team_agents.py` | See below |
 | 12 Conversation agent and safety filter | Built, not reviewed; filter is weak on indirect wording | `tests/unit/test_safety.py`, `tests/integration/worker/test_conversation.py`, `docs/transcripts/` | See below |
+| 13 Dispatcher, pause and takeover (critical) | Built, not reviewed | `tests/integration/dispatch`, `tests/integration/api/test_dispatch_api.py`, `tests/unit/test_only_the_dispatcher_sends.py` | See below |
 
 ## Step 01
 
@@ -254,3 +255,29 @@ Not tested
 - A real member's package.
 - `intelligence`, `profiling`, `collection` and `browser_navigator` have a slot and no job yet (steps 15, 16, 18, 19). Their jobs stay queued.
 
+## Step 13
+
+`make dispatcher` is the only process that sends anything. `make reconciler` marks abandoned sends UNKNOWN and ends expired engagements. New endpoints: manual reply, list of sends, reconcile.
+
+Tested (real PostgreSQL, runtime logins)
+- IT1: 500 pauses against two real dispatcher processes, each aimed at a send next in line. No send reached SUBMITTING after its pause committed. Each side won about half the races.
+- IT2: a result that arrives after the lease is lost is recorded as an attempt only; the dispatch stays UNKNOWN and the thread is held.
+- IT3: a lost answer is UNKNOWN and is never sent again. A person reconciles it, which lifts the hold and asks for replies to what came in meanwhile.
+- IT7: a message that evidence_db has and the case does not yet have makes the reply wait; once relayed it is rejected.
+- The hourly limit with two dispatchers: 3 of 12 sent, 9 wait.
+- Terminate, consent withdrawal and expiry stop queued sends and drafts that wait for review.
+- A stop between storing the intent and SUBMITTING leaves one intent and one send.
+- One send that fails to build does not stop the others.
+- Only `cybertrace/dispatcher` calls `.send(`.
+
+Not tested
+- A real Telegram send. All sends here used the simulated connector or a fake.
+- The owner's phone test of pause, takeover, manual reply, resume and consent withdrawal.
+- A database restart during a send.
+
+Known limits
+- An UNKNOWN send is settled by a person only. Nothing reads the platform's history.
+- Delivery and read receipts are not collected, so a send ends at ACCEPTED.
+- `web_form` and `web_chat` dispatches are not handled until the browser navigator (step 16).
+- One dispatcher sends one message at a time. A slow platform delays the rest; run a second dispatcher.
+- A canceled send may have left an outbound turn from its intent. Readers must check the dispatch status, as `domains/conversations/history.py` does.

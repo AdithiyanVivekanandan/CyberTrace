@@ -16,6 +16,7 @@ from cybertrace.db.engines import process_pools
 from cybertrace.domains.auth.router import router as auth_router
 from cybertrace.domains.cases.router import router as cases_router
 from cybertrace.domains.connections.router import router as connections_router
+from cybertrace.domains.dispatch.router import router as dispatch_router
 from cybertrace.domains.engagements.router import router as engagements_router
 
 
@@ -54,6 +55,13 @@ def create_app(settings: ApiSettings, databases: DatabaseSettings) -> FastAPI:
         422: {"model": ErrorResponse, "description": "Invalid values"},
         "default": {"model": ErrorResponse, "description": "Every other error"},
     }
-    for router in (auth_router, cases_router, engagements_router, connections_router):
+    routers = (
+        auth_router,
+        cases_router,
+        engagements_router,
+        connections_router,
+        dispatch_router,
+    )
+    for router in routers:
         app.include_router(router, prefix="/v1", responses=errors)
     return app

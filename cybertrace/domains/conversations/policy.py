@@ -20,6 +20,11 @@ def missing_actions(needed: Sequence[str], allowed: Sequence[str]) -> list[str]:
     return [f"NOT_ALLOWED_{action.upper()}" for action in needed if action not in allowed]
 
 
+def needed_actions(draft: str) -> list[str]:
+    """What an engagement must allow for this reply to be sent without a person."""
+    return ["auto_reply", "ask_questions"] if "?" in draft else ["auto_reply"]
+
+
 def assess(
     action: ProposalAction,
     draft: str | None,
@@ -38,7 +43,6 @@ def assess(
         return Verdict("NEEDS_REVIEW", [action.upper()])
     if draft is None:
         return Verdict("ALLOWED", [])
-    needed = ["auto_reply", "ask_questions"] if "?" in draft else ["auto_reply"]
-    if missing := missing_actions(needed, allowed):
+    if missing := missing_actions(needed_actions(draft), allowed):
         return Verdict("NEEDS_REVIEW", missing)
     return Verdict("ALLOWED", [])

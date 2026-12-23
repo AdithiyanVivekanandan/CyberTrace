@@ -59,6 +59,10 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-23: After an edit or a deletion, the proposal's `context_event_ids` also list the replaced event. The model saw what the message had become, and without the ID the send gate would refuse every later reply.
 - 2026-12-23: Older turns are summarised by plain code, one clipped line each. To reverse it, give `context.summary_text` an agent.
 - 2026-12-23: The local model needs a context of at least 8,192 tokens (`OLLAMA_CONTEXT_LENGTH`), or Ollama cuts long prompts without saying so.
+- 2026-12-23: An agent reply's dispatch has the proposal's ID. A try that is lost after the intent was stored finds the same record again.
+- 2026-12-23: A send that must wait (rate limit, message not yet relayed) stays QUEUED with the reason and is looked at again after two seconds.
+- 2026-12-23: Manual replies are refused if they ask for a secret code or money. The other draft checks do not apply to a person.
+- 2026-12-23: After a resume, and after a reconciliation, a new reply is asked for. Nothing is ever resent.
 
 Open
 - Reuse the existing FastAPI and Qwen code, or start clean. This kit assumes clean.

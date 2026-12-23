@@ -179,7 +179,7 @@ async def next_revision(
     evidence: AsyncConnection, source: ConnectionInfo, event: ParsedEvent
 ) -> int:
     """A message is revision 1. Each edit or deletion is one higher, even if the message is late."""
-    if event.kind == "message_received":
+    if event.kind in ("message_received", "outbound_intent", "outbound_result"):
         return 1
     result = await evidence.execute(
         text(
@@ -205,8 +205,11 @@ async def insert_event(
     event: ParsedEvent,
     route: RouteInfo,
     decoder_version: str,
+    direction: str = "inbound",
+    origin: str | None = None,
 ) -> UUID:
     event_id = uuid4()
+    inbound_origin = "simulation" if source.environment == "simulated" else "participant"
     await evidence.execute(
         text(
             "INSERT INTO capture.events (event_id, tenant_id, first_receipt_id, element_path,"
@@ -214,7 +217,7 @@ async def insert_event(
             " provider_thread_ref, provider_message_ref, direction, origin, provider_time,"
             " route_id, case_id, engagement_id, canonical_text, text_sha256, decoder_version)"
             " VALUES (:event_id, :tenant_id, :receipt_id, :path, :element_sha256, :provider,"
-            " :connection_id, :kind, :key, :revision, :thread_ref, :message_ref, 'inbound',"
+            " :connection_id, :kind, :key, :revision, :thread_ref, :message_ref, :direction,"
             " :origin, :provider_time, :route_id, :case_id, :engagement_id, :text, :text_sha256,"
             " :decoder)"
         ),
@@ -231,7 +234,8 @@ async def insert_event(
             "revision": await next_revision(evidence, source, event),
             "thread_ref": event.thread_ref,
             "message_ref": event.message_ref,
-            "origin": "simulation" if source.environment == "simulated" else "participant",
+            "direction": direction,
+            "origin": origin or inbound_origin,
             "provider_time": event.provider_time,
             "route_id": route.route_id,
             "case_id": route.case_id,

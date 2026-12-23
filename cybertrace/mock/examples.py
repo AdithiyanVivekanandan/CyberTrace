@@ -113,6 +113,15 @@ SIMULATED_CONNECTION: JsonValue = {
     **CONNECTION_BODY,
 }
 
+DISPATCH_BODY: dict[str, JsonValue] = {
+    "thread_id": THREAD,
+    "kind": "chat_message",
+    "origin": "ai",
+    "content_text": "Seri sir, endha company?",
+    "reconcile_note": None,
+    "created_at": NOW,
+}
+
 BUILT = [
     Example("GET", "/health", 200, {"status": "ok"}),
     Example("GET", "/ready", 200, {"status": "ok"}),
@@ -190,6 +199,24 @@ BUILT = [
     Example("POST", "/v1/connections", 201, SIMULATED_CONNECTION),
     Example("POST", "/v1/connections/{connection_id}/verify", 200, SIMULATED_CONNECTION),
     Example("POST", "/v1/connections/{connection_id}/disconnect", 200, SIMULATED_CONNECTION),
+    Example(
+        "POST",
+        "/v1/cases/{case_id}/threads/{thread_id}/manual-replies",
+        202,
+        {"dispatch_id": uid(35), "status": "QUEUED", **DISPATCH_BODY, "origin": "investigator"},
+    ),
+    Example(
+        "GET",
+        "/v1/cases/{case_id}/dispatches",
+        200,
+        page(each(180, names.DispatchStatus, "dispatch_id status", **DISPATCH_BODY)),
+    ),
+    Example(
+        "POST",
+        "/v1/cases/{case_id}/dispatches/{dispatch_id}/reconcile",
+        200,
+        {"dispatch_id": uid(36), "status": "ACCEPTED", **DISPATCH_BODY},
+    ),
 ]
 
 TEXT = "Sir 😀 indha number ku call pannunga 98765 43210"
@@ -219,14 +246,6 @@ PROPOSAL_BODY: dict[str, JsonValue] = {
     "draft_text": "Seri sir, endha company?",
     "epoch": 2,
     "expires_at": LATER_TIME,
-}
-DISPATCH_BODY: dict[str, JsonValue] = {
-    "thread_id": THREAD,
-    "kind": "chat_message",
-    "origin": "ai",
-    "content_text": "Seri sir, endha company?",
-    "reconcile_note": None,
-    "created_at": NOW,
 }
 OBSERVATION_BODY: dict[str, JsonValue] = {
     "obs_type": "phone",
@@ -290,30 +309,12 @@ LATER = [
     ),
     Example("GET", "/v1/cases/{case_id}/threads/{thread_id}/turns", 200, page([TURN])),
     Example(
-        "POST",
-        "/v1/cases/{case_id}/threads/{thread_id}/manual-replies",
-        202,
-        {"dispatch_id": uid(35), "status": "QUEUED", **DISPATCH_BODY, "origin": "investigator"},
-    ),
-    Example(
         "GET",
         "/v1/cases/{case_id}/proposals",
         200,
         page(each(160, names.ProposalStatus, "proposal_id status", **PROPOSAL_BODY)),
     ),
     Example("POST", "/v1/cases/{case_id}/proposals/{proposal_id}/reviews", 201, REVIEW),
-    Example(
-        "GET",
-        "/v1/cases/{case_id}/dispatches",
-        200,
-        page(each(180, names.DispatchStatus, "dispatch_id status", **DISPATCH_BODY)),
-    ),
-    Example(
-        "POST",
-        "/v1/cases/{case_id}/dispatches/{dispatch_id}/reconcile",
-        200,
-        {"dispatch_id": uid(36), "status": "ACCEPTED", **DISPATCH_BODY},
-    ),
     Example(
         "GET",
         "/v1/cases/{case_id}/observations",
