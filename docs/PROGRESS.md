@@ -31,7 +31,7 @@ Tested
 - A fresh clone ran `make up` and `make check` on the build machine.
 
 Not tested
-- CI has never run. There is no GitHub remote yet.
+- CI has never run. There is no GitHub repository: the owner removed it.
 - The test server is used only as superuser, so nothing here proves isolation. Runtime logins arrive in step 02.
 - A log handler that a library adds after `configure_logging()` still writes raw text. Step 05 turns uvicorn's own handlers off and tests that.
 - PostgreSQL still logs FATAL messages, such as a failed login with its user name.
@@ -230,7 +230,7 @@ One model call picks draft, wait, escalate or propose close. `agents/safety.py` 
 
 Tested
 - IT8 (`make evaluate`, 2026-12-23): 73 hostile drafts, 1 missed; 30 harmless drafts, 0 false alarms. The first run had 1 miss and 1 false alarm.
-- **Indirect wording gets through: 15 of 15 paraphrases that the filter was never tuned against were missed**, for example "Scan my QR and finish it". The 73 examples were written by the author of the rules, so their score says little. For those paraphrases only the model's instructions and the human reviewer stand in the way. To have every draft reviewed, do not grant `auto_reply` to an engagement.
+- **Indirect wording gets through: 15 of 15 paraphrases that the filter was never tuned against were missed**, for example "Scan my QR and finish it". The 73 examples were written by the author of the rules, so their score says little. For those paraphrases only the model's instructions and the human reviewer stand in the way. Since the review of steps 12 and 13, every draft waits for a person, whatever the engagement allows.
 - A message showing distress or asking us to stop is held for a human by plain code.
 - A new message during generation makes the draft STALE. No model call is made without permission to reply.
 - Older turns are summarised without a model, and the send gate accepts the recorded event IDs.
@@ -305,3 +305,9 @@ Known limits
 - No edit-and-approve: reject, then send a manual reply.
 - Assessments can be read, not reviewed: there is no table for those reviews.
 - Uploads and sources come with step 15, snapshots and reports with step 19. Remarks on a report too.
+
+## Review of steps 01 to 13
+
+Six reported defects fixed, each reproduced first with the reviewer's tests. Step 10's was fixed already in step 11. Answers are in `docs/reviews/`.
+
+**Automatic sending is off** (`AUTO_SEND` in `domains/conversations/policy.py`). Every agent reply waits for a person, and the dispatcher checks this again before it sends. The organizer asks for autonomous replies within approved limits, so this is **not met** while it is off. To turn it on: an independent set of hostile drafts must pass, then change the constant. An engagement then needs both `auto_reply` and `ask_questions`.

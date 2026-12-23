@@ -67,6 +67,9 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-23: Added beyond the design: `GET /cases/{id}/remarks`, `control.peek_session` (a stream must not extend an idle login) and `capture.receipt_of_event` (nothing else names the receipt of an event).
 - 2026-12-23: A review of a proposal without a draft records the digest of an empty text.
 - 2026-12-23: A live update stream ends after five minutes and each user may hold five. The browser reconnects with `Last-Event-ID`.
+- 2026-12-23: Automatic sending is off until an independent set of hostile drafts passes. A constant, not a setting, so that turning it on is a reviewed change.
+- 2026-12-23: Once on, a reply goes out by itself only with both `auto_reply` and `ask_questions`, because punctuation does not show what is a question.
+- 2026-12-23: Document pages are listed in order, with rising numbers and no overlap.
 
 Open
 - Reuse the existing FastAPI and Qwen code, or start clean. This kit assumes clean.

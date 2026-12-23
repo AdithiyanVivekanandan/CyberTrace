@@ -90,3 +90,15 @@ Reviewed commit `1c3ae76`. No open P0 or P1 identified. The post-commit cleanup 
 Ran `UV_CACHE_DIR="$d/cache" UV_OFFLINE=true UV_LINK_MODE=copy make check` in an isolated checkout of this branch, with `d` set to the temporary review directory. Pytest reported `8 failed, 70 passed, 43 errors`. Make exited with `make: *** [Makefile:8: check] Error 2`. Docker socket access was denied and workspace escalation is disabled. Live PostgreSQL assertions, the baseline gates and the containerized secret scan remain independently unverified. The dependency audit reported no known vulnerabilities.
 
 VERDICT: clean
+
+## Round 5 · Migrations and logins
+
+23 December 2026. Cumulative step 13 commit `eb5b9c2`. The verdict covers the committed implementation and the findings below.
+
+Tested both migration orders, raw-schema equivalence at baseline, failed migrations, runtime-login grants and IT13 concurrent pool reuse after errors and cancellation. Both migrated orders produced TOTAL checks=162 failed=0 and LATER REVISIONS checks=109 failed=0.
+
+The database exercise uses two databases on one PostgreSQL 16 server. A separate-host deployment was outside this run.
+
+`.venv/bin/pytest -q -n 4 tests/integration/test_{logins,migrations,review_step02,transactions}.py tests/unit/test_review_step02.py` ended with `50 passed in 15.00s`. The fresh-clone `make check` ended with `1041 passed in 65.91s` and `make check: all gates passed` before adding the acceptance regressions.
+
+VERDICT: clean

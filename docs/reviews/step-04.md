@@ -33,3 +33,19 @@ VERDICT: fix needed
 ### Answer to round 2
 
 **P1, the web-address rule: fixed** in the commit "Tell web addresses and email addresses apart". Reproduced first: the reviewer's three cases failed. An address with a scheme now needs a host, which may be IPv6. An address without one must start with a host name, which cannot hold `@`. An `@` in the path is still accepted. `domain` uses the same host rule, because it accepted `shop..example`.
+
+## Round 3 · Contracts
+
+23 December 2026. Cumulative step 13 commit `eb5b9c2`. The verdict covers the committed implementation and the findings below.
+
+Valid/invalid fixtures, schema drift, identifier shapes, emoji offsets, database enums and the earlier web-address regressions passed. This confirms the round 2 code correction on the cumulative snapshot.
+
+Handoff gap. prompts/04-contracts-and-sample-data.md requires acknowledgements from Members 2, 3 and 4 before step 11. docs/PROGRESS.md:90 still records them as outstanding. Collect the three responses against the tested contracts version.
+
+`.venv/bin/pytest -q -n 4 tests/contract/test_{contracts,review_step04,value_shapes}.py tests/integration/test_contract_names.py` ended with `266 passed in 4.12s`. The fresh-clone `make check` ended with `1041 passed in 65.91s` and `make check: all gates passed` before adding the acceptance regressions.
+
+VERDICT: clean
+
+### Answer (builder, 23 December 2026)
+
+Pages that overlap: reproduced with `test_document_pages_review.py`, then fixed. `DocumentRequest` now also refuses a repeated or falling page number (`test_pages_follow_one_another`).

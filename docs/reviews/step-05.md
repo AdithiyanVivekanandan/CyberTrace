@@ -23,3 +23,15 @@ The request-ID and security-header middleware now wraps CORS, and the rejected p
 Ran `UV_CACHE_DIR="$cache" UV_OFFLINE=true UV_LINK_MODE=copy make check` in an isolated checkout, with a writable uv cache. Pytest reported `9 failed, 294 passed, 138 errors` and Make exited with `make: *** [Makefile:8: check] Error 2`. Docker socket access and escalation were unavailable, so I could not independently confirm the live database counts or containerized secret scan. The dependency audit also failed to complete.
 
 VERDICT: clean
+
+## Round 3 · API core and authentication
+
+23 December 2026. Cumulative step 13 commit `eb5b9c2`. The verdict covers the committed implementation and the findings below.
+
+Session lifecycle, origin checks, error mapping, idempotency under contention, commit-before-success and the test stream passed with runtime PostgreSQL logins.
+
+Timing evidence is limited to comparable password-check work and responses. The elapsed login-time distributions for unknown, disabled and wrong-password accounts were not measured (docs/PROGRESS.md, Step 05).
+
+`.venv/bin/pytest -q -n 4 tests/integration/api/test_{auth,requests,process}.py tests/unit/test_{address_group,review_step05}.py` ended with `75 passed in 14.74s`. The fresh-clone `make check` ended with `1041 passed in 65.91s` and `make check: all gates passed` before adding the acceptance regressions.
+
+VERDICT: clean

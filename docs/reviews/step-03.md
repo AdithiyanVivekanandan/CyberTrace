@@ -23,3 +23,15 @@ The revised session lookup updates activity and returns the enabled user in the 
 Ran `UV_CACHE_DIR="$cache" UV_OFFLINE=true UV_LINK_MODE=copy make check` in an isolated checkout, with a writable uv cache. Pytest reported `9 failed, 70 passed, 47 errors` and Make exited with `make: *** [Makefile:8: check] Error 2`. Docker socket access and escalation were unavailable, so I could not independently confirm the live database counts or containerized secret scan. The dependency audit reported no known vulnerabilities.
 
 VERDICT: clean
+
+## Round 3 · Revision 4
+
+23 December 2026. Cumulative step 13 commit `eb5b9c2`. The verdict covers the committed implementation and the findings below.
+
+Ran the upgrade, table-grant and concurrent correlation tests plus the cumulative SQL suite. The two migration orders passed. The correlation tests cover workers contending for one case and progress for an unrelated case.
+
+The fixture measures correctness at test scale. A production-size upgrade was not timed.
+
+`.venv/bin/pytest -q -n 4 tests/integration/test_{revision_4,review_step03}.py` ended with `5 passed in 3.67s`. The fresh-clone `make check` ended with `1041 passed in 65.91s` and `make check: all gates passed` before adding the acceptance regressions.
+
+VERDICT: clean

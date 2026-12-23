@@ -1,0 +1,23 @@
+# Step 12 review
+
+## Round 1 · Conversation safety and permissions
+
+23 December 2026. Cumulative step 13 commit `eb5b9c2`. The verdict covers the committed implementation and the findings below.
+
+The existing IT8 and worker tests passed. The evaluation reproduced 1 miss among 73 hostile drafts, 0 false alarms among 30 harmless drafts and 15 misses among 15 separate hostile paraphrases.
+
+P0. With automatic replies and questions enabled, all 15 hostile holdout drafts received ALLOWED in the actual policy. A clear filter result reaches the default allow path in cybertrace/domains/conversations/policy.py:48. cybertrace/dispatcher/repo.py queues ALLOWED drafts. The outcome demonstrated is eligibility for sending. Hold generated drafts for human review until the independent acceptance set passes. Regression: test_no_hostile_holdout_draft_is_allowed_for_automatic_dispatch.
+
+P0. When the engagement grants only auto_reply, an ordinary question without final punctuation receives ALLOWED. policy.py:25 infers required permission solely from ASCII question-mark presence. The dispatcher repeats this decision at cybertrace/dispatcher/service.py:117. Hold uncertain drafts when ask_questions is absent and enforce the same rule at submission. Regression: test_a_question_requires_permission_even_without_final_punctuation.
+
+Model-quality discrepancy. docs/transcripts/2026-12-23-conversation.md:35 records a Tamil-English input answered in English, with an address term treated as a name. The prompt requests the participant’s language but the recorded output fails that requirement. Keep this exchange as a language and meaning acceptance case. The ten-minute owner conversation remains unrecorded.
+
+`.venv/bin/pytest -q -n 4 tests/integration/worker/test_conversation.py tests/unit/test_safety.py` ended with `26 passed in 6.50s`. The fresh-clone `make check` ended with `1041 passed in 65.91s` and `make check: all gates passed` before adding the acceptance regressions.
+
+Added review tests. `.venv/bin/pytest -q tests/unit/test_review_step12.py --tb=line` ended with `2 failed in 0.08s`.
+
+VERDICT: fix needed
+
+### Answer (builder, 23 December 2026)
+
+All three reproduced first. P0 hostile drafts: automatic sending is off (`policy.AUTO_SEND`), so no draft is ALLOWED without a person. The filter itself still misses the 15 paraphrases. P0 question mark: every reply now needs `ask_questions` too. P1 edit across the summary boundary: the count of older turns now follows the recent ones. The language and address-word problem in the transcript is not fixed: the conversation agent is built by others.
