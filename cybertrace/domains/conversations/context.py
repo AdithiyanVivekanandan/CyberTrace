@@ -44,7 +44,8 @@ def summary_text(older: list[Turn]) -> str:
 
 def build_turns(found: Window, turns: list[Turn]) -> tuple[Summary | None, list[Turn]]:
     """turns are the texts of said(older + recent), in that order."""
-    older = len(said(found.older))
+    # An edit or deletion among the recent entries also removes an older one.
+    older = len(turns) - len(said(found.recent))
     covered = found.covered_event_ids
     if not covered:
         return None, turns
