@@ -38,6 +38,9 @@ class World:
     observation_id: UUID = field(default_factory=uuid4)
     link_id: UUID = field(default_factory=uuid4)
     source_id: UUID = field(default_factory=uuid4)
+    snapshot_id: UUID = field(default_factory=uuid4)
+    report_id: UUID = field(default_factory=uuid4)
+    export_id: UUID = field(default_factory=uuid4)
 
     def path(self, template: str) -> str:
         return template.format(**{name: str(value) for name, value in vars(self).items()})
@@ -150,8 +153,33 @@ def add_world(api: Api, people: People) -> World:
             " VALUES (%s, %s, 'https://shop.example/', 'page', %s)",
             (world.source_id, case_id, lead),
         )
+        add_report(admin, world, lead)
     world = replace(world, route_id=route_id)
     return add_findings(api, scene_of(api, people, world), world)
+
+
+def add_report(admin: psycopg.Connection, world: World, lead: UUID) -> None:
+    """A finished final report of an empty snapshot, ready to be released."""
+    admin.execute(
+        "INSERT INTO reports.snapshots (snapshot_id, case_id, inputs_frozen_at, input_count,"
+        " rule_version, created_by) VALUES (%s, %s, now(), 0, '1', %s)",
+        (world.snapshot_id, world.case_id, lead),
+    )
+    admin.execute(
+        "UPDATE reports.snapshots SET status = 'READY' WHERE snapshot_id = %s",
+        (world.snapshot_id,),
+    )
+    admin.execute(
+        "INSERT INTO reports.report_versions (report_id, case_id, snapshot_id, version, kind)"
+        " VALUES (%s, %s, %s, 1, 'final')",
+        (world.report_id, world.case_id, world.snapshot_id),
+    )
+    admin.execute(
+        "INSERT INTO reports.exports (export_id, case_id, report_id, format, file_ref, sha256,"
+        " byte_length, exported_by, content)"
+        " VALUES (%s, %s, %s, 'pdf', 'db:x', sha256('pdf'), 3, %s, 'pdf')",
+        (world.export_id, world.case_id, world.report_id, lead),
+    )
 
 
 def scene_of(api: Api, people: People, world: World) -> Scene:

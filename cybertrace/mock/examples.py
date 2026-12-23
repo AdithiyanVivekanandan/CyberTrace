@@ -1,7 +1,4 @@
-"""The mock answer of every endpoint. Lists hold one item for each status that can occur.
-
-Endpoints in LATER are not built yet. Their shapes follow the database and may still change.
-"""
+"""The mock answer of every endpoint. Lists hold one item for each status that can occur."""
 
 from dataclasses import dataclass
 from typing import Literal, get_args
@@ -192,6 +189,7 @@ REPORT: JsonValue = {
     "version": 1,
     "kind": "final",
     "released_at": None,
+    "exports": [{"export_id": uid(42), "format": "pdf", "sha256": SHA, "byte_length": 3}],
 }
 SNAPSHOT_STATUS = Literal["BUILDING", "READY", "RELEASED", "STALE"]
 JOB_ACCEPTED: JsonValue = {"job_id": uid(34)}
@@ -496,8 +494,6 @@ BUILT = [
     Example(
         "POST", "/v1/cases/{case_id}/sources/{source_id}/revoke", 200, {**SOURCE, "revoked_at": NOW}
     ),
-]
-LATER = [
     Example("POST", "/v1/cases/{case_id}/snapshots", 202, JOB_ACCEPTED),
     Example(
         "GET",
@@ -520,4 +516,5 @@ LATER = [
     ),
     Example("POST", "/v1/cases/{case_id}/snapshots/{snapshot_id}/reports", 202, JOB_ACCEPTED),
     Example("POST", "/v1/cases/{case_id}/reports/{report_id}/release", 200, REPORT),
+    Example("GET", "/v1/cases/{case_id}/reports", 200, page([REPORT])),
 ]

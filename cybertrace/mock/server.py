@@ -12,7 +12,7 @@ from cybertrace.api.dependencies import SESSION_COOKIE
 from cybertrace.api.errors import STATUS, app_error, error_body
 from cybertrace.api.middleware import CorsMiddleware
 from cybertrace.core.errors import AppError
-from cybertrace.mock.examples import BUILT, LATER, Example
+from cybertrace.mock.examples import BUILT, Example
 
 STREAM_PATH = "/v1/cases/{case_id}/stream"
 FILES = ["/v1/cases/{case_id}/receipts/{receipt_id}/raw", "/v1/cases/{case_id}/exports/{export_id}"]
@@ -73,8 +73,7 @@ async def index() -> dict[str, list[str]]:
     """Every endpoint. The shapes under later may still change."""
     return {
         "built": [f"{item.method} {item.path}" for item in BUILT],
-        "later": [f"{item.method} {item.path}" for item in LATER]
-        + [f"GET {path}" for path in [STREAM_PATH, *FILES]],
+        "files": [f"GET {path}" for path in [STREAM_PATH, *FILES]],
         "errors": sorted(CODES),
     }
 
@@ -86,7 +85,7 @@ async def refused(request: Request, error: Exception) -> Response:
 def create_mock(allowed_origins: list[str]) -> FastAPI:
     app = FastAPI(title="CyberTrace mock API", openapi_url=None, docs_url=None, redoc_url=None)
     app.add_api_route("/", index, methods=["GET"])
-    for example in [*BUILT, *LATER]:
+    for example in BUILT:
         app.add_api_route(
             example.path, handler(example), methods=[example.method], response_model=None
         )

@@ -27,9 +27,10 @@ from cybertrace.domains.engagements.router import router as engagements
 from cybertrace.domains.evidence.router import router as evidence
 from cybertrace.domains.intelligence.router import router as intelligence
 from cybertrace.domains.oversight.router import router as oversight
+from cybertrace.domains.reports.router import router as reports
 from cybertrace.domains.sources.router import router as sources
 from cybertrace.domains.uploads.router import router as uploads
-from cybertrace.mock.examples import BUILT, LATER, Example
+from cybertrace.mock.examples import BUILT, Example
 from cybertrace.mock.server import FILES, STREAM_PATH, create_mock
 
 ORIGIN = "http://localhost:5173"
@@ -66,6 +67,7 @@ def models() -> dict[tuple[str, str], type[BaseModel] | None]:
         oversight,
         uploads,
         sources,
+        reports,
     ]
     return {
         (method, "/v1" + route.path): route.response_model
@@ -87,7 +89,7 @@ def test_every_built_endpoint_has_one_example() -> None:
         for method, operation in item.items()
     ]
     # The stream and the download have no JSON body; the mock serves them with their own handlers.
-    special = {("GET", STREAM_PATH, "200"), ("GET", FILES[0], "200")}
+    special = {("GET", STREAM_PATH, "200"), *[("GET", path, "200") for path in FILES]}
     assert special <= set(operations)
     assert sorted((item.method, item.path, str(item.status)) for item in BUILT) == sorted(
         set(operations) - special
@@ -115,7 +117,7 @@ def test_the_design_has_no_endpoint_without_an_answer(mock: FastAPI) -> None:
         for methods, path in re.findall(r"((?:`?(?:GET|POST)`?,? ?)+)`?(…?/[^`?]*)", line):
             for method in re.findall("GET|POST", methods):
                 planned.add((method, re.sub(r"\{\w+\}", "{}", path).rsplit("…", 1)[-1]))
-    served = [(item.method, re.sub(r"\{\w+\}", "{}", item.path)) for item in [*BUILT, *LATER]]
+    served = [(item.method, re.sub(r"\{\w+\}", "{}", item.path)) for item in BUILT]
     paths = [str(getattr(route, "path", "")) for route in mock.routes]
     served += [("GET", re.sub(r"\{\w+\}", "{}", path)) for path in paths if "stream" in path]
     served += [("GET", re.sub(r"\{\w+\}", "{}", path)) for path in paths if "/raw" in path]
@@ -128,7 +130,7 @@ def test_the_design_has_no_endpoint_without_an_answer(mock: FastAPI) -> None:
     ]
 
 
-@pytest.mark.parametrize("example", [*BUILT, *LATER], ids=lambda item: f"{item.method} {item.path}")
+@pytest.mark.parametrize("example", BUILT, ids=lambda item: f"{item.method} {item.path}")
 def test_every_endpoint_answers(mock: FastAPI, example: Example) -> None:
     answer = ask(mock, example.method, example.path)
     assert answer.status_code == example.status

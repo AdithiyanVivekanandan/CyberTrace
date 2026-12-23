@@ -8,15 +8,18 @@ dependencies = [
     "argon2-cffi>=23.1,<26",
     "cybertrace-contracts",
     "fastapi>=0.115,<1",
+    "fpdf2>=2.9.0",
     "httpx>=0.28,<1",
     "langgraph>=1,<2",
     "langgraph-checkpoint-postgres>=3,<4",
+    "openpyxl>=3.1.5",
     "playwright>=1.55,<2",
     "psycopg[binary]>=3.2,<4",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.7,<3",
     "pypdf>=6,<8",
     "sqlalchemy[asyncio]>=2.0.36,<3",
+    "uharfbuzz>=0.57.0",
     "uvicorn>=0.34,<1",
 ]
 
@@ -27,7 +30,13 @@ dev = [
     "pytest>=8.3",
     "pytest-xdist>=3.6",
     "ruff>=0.9",
+    "types-openpyxl>=3.1.5.20261223",
 ]
+
+[tool.uv]
+# The PDF library needs Pillow only to draw images, and our reports hold none. Leaving it out removes its
+# code and its advisories (CVE-2026-137940 had no fixed release) instead of ignoring them.
+override-dependencies = ["pillow; sys_platform == 'never'"]
 
 [tool.uv.workspace]
 members = ["contracts"]

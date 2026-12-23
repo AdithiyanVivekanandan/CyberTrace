@@ -17,7 +17,7 @@ from tests.conftest import PostgresServer, docker, start_postgres
 
 FILES = {Database.EVIDENCE: "001_evidence_db.sql", Database.CASE: "002_case_db.sql"}
 BASELINE = Path(__file__).parents[2] / "db" / "baseline"
-CASE_HEAD = "case_0012"
+CASE_HEAD = "case_0013"
 
 
 @pytest.fixture
@@ -79,7 +79,7 @@ def test_migrating_twice_and_rebuilding_one_database_work(server: PostgresServer
     with server.connect_as_superuser() as connection:
         connection.execute("DROP DATABASE case_db")
     migrate(settings)
-    assert recorded_versions(server, Database.EVIDENCE) == [("evidence_0006",)]
+    assert recorded_versions(server, Database.EVIDENCE) == [("evidence_0007",)]
     assert recorded_versions(server, Database.CASE) == [(CASE_HEAD,)]
 
 
@@ -191,4 +191,4 @@ def test_baseline_blocked_by_another_session_gives_up(
             upgrade(settings, Database.EVIDENCE)
         raise psycopg.Rollback
     upgrade(settings, Database.EVIDENCE)
-    assert recorded_versions(server, Database.EVIDENCE) == [("evidence_0006",)]
+    assert recorded_versions(server, Database.EVIDENCE) == [("evidence_0007",)]

@@ -88,6 +88,23 @@ class EvidenceReader:
             found: str | None = result.scalar_one_or_none()
             return found
 
+    async def originals(
+        self, case_id: UUID, event_ids: list[UUID], user_id: UUID
+    ) -> list[tuple[str, bytes]]:
+        """The received bytes behind these events, as (file name, bytes). A receipt that also holds
+        events of another case is refused by the database and left out.
+        """
+        async with self.evidence.begin() as evidence:
+            result = await evidence.execute(
+                text(
+                    "SELECT r, capture.receipt_for_case(r, :case_id, :actor, 'export') AS raw"
+                    " FROM (SELECT DISTINCT first_receipt_id AS r FROM capture.events"
+                    " WHERE event_id = ANY (CAST(:event_ids AS uuid[]))) q ORDER BY r"
+                ),
+                {"case_id": case_id, "event_ids": event_ids, "actor": str(user_id)},
+            )
+            return [(f"originals/{row.r}.bin", bytes(row.raw)) for row in result if row.raw]
+
     async def deleted_at(self, event_id: UUID) -> datetime | None:
         """When the platform deleted the message of this event, if it did."""
         async with self.evidence.begin() as evidence:

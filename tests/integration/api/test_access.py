@@ -32,6 +32,7 @@ ANYONE_READS = "200 200 200 200 200 401 200"
 MEMBERS_READ = "200 200 200 404 404 401 404"
 MEMBERS_CREATE = "201 201 403 403 403 401 403"
 MEMBERS_DO = "200 200 403 403 403 401 403"
+JOB_REQUEST = "202 202 403 403 403 401 403"
 LEAD_CREATES = "201 403 403 403 403 401 403"
 LEAD_DOES = "200 403 403 403 403 401 403"
 ROWS = [
@@ -144,6 +145,13 @@ ROWS = [
     Row("POST", CASE + "/sources", MEMBERS_CREATE, {"url": "https://shop.example/page"}),
     Row("POST", CASE + "/sources/{source_id}/approve", LEAD_DOES),
     Row("POST", CASE + "/sources/{source_id}/revoke", MEMBERS_DO),
+    Row("POST", CASE + "/snapshots", JOB_REQUEST),
+    Row("GET", CASE + "/snapshots", MEMBERS_READ),
+    Row("GET", CASE + "/snapshots/{snapshot_id}", MEMBERS_READ),
+    Row("POST", CASE + "/snapshots/{snapshot_id}/reports", JOB_REQUEST),
+    Row("GET", CASE + "/reports", MEMBERS_READ),
+    Row("POST", CASE + "/reports/{report_id}/release", LEAD_DOES),
+    Row("GET", CASE + "/exports/{export_id}", MEMBERS_READ),
     Row("GET", "/v1/connections", ANYONE_READS),
     Row("GET", "/v1/connections/{connection_id}", "200 200 200 200 200 401 404"),
     Row(

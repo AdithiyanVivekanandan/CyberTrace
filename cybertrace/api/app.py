@@ -24,6 +24,7 @@ from cybertrace.domains.engagements.router import router as engagements_router
 from cybertrace.domains.evidence.router import router as evidence_router
 from cybertrace.domains.intelligence.router import router as intelligence_router
 from cybertrace.domains.oversight.router import router as oversight_router
+from cybertrace.domains.reports.router import router as reports_router
 from cybertrace.domains.sources.router import router as sources_router
 from cybertrace.domains.stream.router import router as stream_router
 from cybertrace.domains.stream.service import Slots
@@ -81,6 +82,7 @@ def create_app(settings: ApiSettings, databases: DatabaseSettings) -> FastAPI:
         oversight_router,
         uploads_router,
         sources_router,
+        reports_router,
         stream_router,
     )
     for router in routers:

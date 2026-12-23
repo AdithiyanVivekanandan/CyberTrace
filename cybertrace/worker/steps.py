@@ -10,6 +10,7 @@ from cybertrace.domains.conversations import history
 from cybertrace.domains.conversations.service import reply
 from cybertrace.domains.intelligence.correlate import correlate
 from cybertrace.domains.intelligence.service import extract
+from cybertrace.domains.reports import service as reports
 from cybertrace.domains.sources import service as sources
 from cybertrace.worker.failures import JobFailed
 from cybertrace.worker.graph import Step
@@ -59,6 +60,8 @@ def build_steps(tools: Tools) -> dict[str, Sequence[Step]]:
         "extraction": extraction,
         "document_extraction": extraction,
         "correlation": [partial(correlate, tools)],
+        "profile": [partial(reports.take_snapshot, tools)],
+        "report": [partial(reports.write_report, tools)],
         "conversation": [
             partial(extract_first, tools),
             partial(analyse, tools),
