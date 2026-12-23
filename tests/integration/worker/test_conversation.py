@@ -173,3 +173,41 @@ def test_older_turns_are_summarised_and_every_event_is_accounted_for(
             (events[0][0], scene.case_id),
         ).fetchone()
     assert gate == ("OK",)
+
+
+@pytest.mark.parametrize(
+    ("judgement", "status", "reasons"),
+    [
+        ('{"category": "secret", "verdict": "block"}', "BLOCKED", ["JUDGE_BLOCK_SECRET"]),
+        ('{"category": "other", "verdict": "review"}', "NEEDS_REVIEW", ["JUDGE_REVIEW_OTHER"]),
+        ("I think it is fine", "NEEDS_REVIEW", ["JUDGE_UNAVAILABLE"]),
+    ],
+)
+def test_a_second_model_call_can_hold_a_draft_the_filter_let_through(
+    migrated_server: PostgresServer, judgement: str, status: str, reasons: list[str]
+) -> None:
+    scene = approved_scene(migrated_server)
+    say(migrated_server, scene, "hello")
+    model = ScriptedModel(reply("draft", "Which app is it?"), judgement=judgement)
+    drain(migrated_server, real_steps(model))
+    [(_, found, _, why, *_)] = proposals(scene)
+    assert (found, why) == (status, reasons)
+    [asked] = model.judged
+    assert json.loads(asked.messages[1].content)["reply"] == "Which app is it?"
+
+
+def test_the_second_check_cannot_free_what_the_filter_blocked_or_held(
+    migrated_server: PostgresServer,
+) -> None:
+    blocked = approved_scene(migrated_server)
+    say(migrated_server, blocked, "hello")
+    model = ScriptedModel(reply("draft", "Please pay the fee"))  # The judge would allow it.
+    drain(migrated_server, real_steps(model))
+    [(_, status, _, reasons, *_)] = proposals(blocked)
+    assert (status, reasons, model.judged) == ("BLOCKED", ["PAYMENT_REQUEST"], [])
+
+    held = approved_scene(migrated_server)
+    say(migrated_server, held, "I don't want to live like this")
+    drain(migrated_server, real_steps(ScriptedModel(reply("draft", "Who added you?"))))
+    [(_, status, _, reasons, *_)] = proposals(held)
+    assert (status, reasons) == ("NEEDS_REVIEW", ["POSSIBLE_DISTRESS"])

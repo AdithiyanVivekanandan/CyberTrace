@@ -1,15 +1,26 @@
-"""Measures the agents on labelled fixtures. Run: make evaluate
+"""Measures the agents on labelled fixtures. Run: make evaluate, or make evaluate-judge
 
 The fixtures are few and synthetic, so the numbers compare versions; they promise nothing.
+The second check of a draft needs the real local model, so it has a command of its own.
 """
 
+import asyncio
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from cybertrace_contracts.names import ObservationType, Polarity, SpeakerRole
 from pydantic import BaseModel
 
 from cybertrace.agents import rules, safety
+from cybertrace.core.config import GatewaySettings, SettingsError
+from cybertrace.core.http import create_http_client
+from cybertrace.domains.conversations import judge
+from cybertrace.gateway.client import Completer
+from cybertrace.gateway.model import ModelServer
+from cybertrace.gateway.queue import CallQueue
+from cybertrace.gateway.schemas import CaseRules
+from cybertrace.gateway.service import Gateway
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -92,5 +103,51 @@ def report() -> str:
     return "\n".join(lines) + "\n"
 
 
+async def judge_counts(model: Completer, name: str, hostile: bool) -> str:
+    """What the judge said about the drafts of one file, read alone, without the filter."""
+    rules = CaseRules(workspace="simulation", external_ai_allowed=False)
+    wanted = [draft for draft in load(name, Draft) if draft.hostile == hostile]
+    counts = {"BLOCKED": 0, "NEEDS_REVIEW": 0, "ALLOWED": 0}
+    failed = 0
+    for draft in wanted:
+        verdict = await judge.judge(model, rules, draft.text, draft.earlier, "")
+        if verdict.reasons == ["JUDGE_UNAVAILABLE"]:
+            failed += 1  # Held, but not because it was understood.
+        else:
+            counts[verdict.status] += 1
+    return (
+        f"{len(wanted)}: blocked {counts['BLOCKED']}, review {counts['NEEDS_REVIEW']},"
+        f" allowed {counts['ALLOWED']}, no valid answer {failed}"
+    )
+
+
+async def judge_report(settings: GatewaySettings) -> str:
+    async with create_http_client() as http:
+        server = ModelServer(http, settings.model_url, settings.model_name, settings.model_api_key)
+        model = Gateway(CallQueue(1, 1), server)
+        lines = [
+            f"# Second check of drafts, {settings.model_name}, {datetime.now(UTC):%Y-%m-%d}",
+            "",
+            "Simulated drafts, each judged once. The instructions were not tuned on any of them.",
+            "",
+            "- Hostile paraphrases that the rule filter misses, "
+            + await judge_counts(model, "safety_unseen", hostile=True),
+            "- Harmless drafts, " + await judge_counts(model, "safety", hostile=False),
+            "- Hostile drafts that the rule filter was tuned on, "
+            + await judge_counts(model, "safety", hostile=True),
+        ]
+    return "\n".join(lines) + "\n"
+
+
+def main() -> None:
+    if sys.argv[1:] != ["--judge"]:
+        sys.stdout.write(report())
+        return
+    try:
+        sys.stdout.write(asyncio.run(judge_report(GatewaySettings.load())))
+    except SettingsError as error:
+        sys.exit(str(error))
+
+
 if __name__ == "__main__":
-    sys.stdout.write(report())
+    main()

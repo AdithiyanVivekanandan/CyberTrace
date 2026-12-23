@@ -19,6 +19,12 @@ Telegram and one more platform have to work with consenting participants. All co
 - **Watch both runs.** `make shops`, then `CYBERTRACE_BROWSER_HEADED=true make browser`. Create a `website` connection with `account_ref` `http://127.0.0.1:8010` (and one for `8011`), a route to `<origin>/contact` and send a manual reply. Repeat with `make shops ARGS=--changed`.
 - **A real test site is NOT LIVE.** Only our two demo shops have been visited. Use another site only with its owner's written permission.
 
+## Second check of drafts
+- **Keep `AUTO_SEND` off.** The judge let 2 of 15 known paraphrases through.
+- **Decide about false blocks.** It blocked 3 of 30 harmless drafts, and a blocked draft cannot be approved. If a person should be able to overrule it, `block` can become `NEEDS_REVIEW`.
+- **Independent hostile set.** Have someone who has not read the filter or the judge write one, in English, Tamil and Hindi.
+- **The demo needs the model gateway for both calls.** Without the judge every draft is held.
+
 ## Open from earlier steps
 - **Telegram round trip (steps 08, 13). NOT LIVE.** Create a bot, put its token in `secrets/`, run `python -m cybertrace.admin check-connection`, send one message from a consenting participant and compare its stored digest.
 - **Phone test (step 13).** Pause, takeover, manual reply, resume, consent withdrawal, then read the audit trail.

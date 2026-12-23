@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from cybertrace.agents.team import Team, build_team
 from cybertrace.db.logins import Database
+from cybertrace.domains.conversations import judge
 from cybertrace.evidence.reader import EvidenceReader
 from cybertrace.gateway.client import Completer
 from cybertrace.gateway.schemas import ModelAnswer, ModelCall
@@ -55,16 +56,28 @@ def drain(server: PostgresServer, steps: Steps) -> None:
     with_workers(server, steps, work)
 
 
-class ScriptedModel:
-    """Answers each call with the next reply, then repeats the last one. Keeps what it was sent."""
+ALLOW = '{"category": "none", "verdict": "allow"}'
 
-    def __init__(self, *replies: str) -> None:
+
+class ScriptedModel:
+    """Answers each call with the next reply, then repeats the last one. Keeps what it was sent.
+
+    The second check of a draft is answered apart from the script, with `judgement`.
+    """
+
+    def __init__(self, *replies: str, judgement: str = ALLOW) -> None:
         self.replies = list(replies) or [reply("wait")]
         self.calls: list[ModelCall] = []
+        self.judgement = judgement
+        self.judged: list[ModelCall] = []
 
     async def complete(self, call: ModelCall) -> ModelAnswer:
-        self.calls.append(call)
-        text = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        if call.messages[0].content == judge.SYSTEM:
+            self.judged.append(call)
+            text = self.judgement
+        else:
+            self.calls.append(call)
+            text = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
         return ModelAnswer(text=text, complete=True, model_name="scripted", location="local")
 
 

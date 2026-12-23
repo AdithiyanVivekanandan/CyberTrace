@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 GATES := lint format types test frozen database database-migrated audit secrets
 .DEFAULT_GOAL := check
-.PHONY: check sync chromium up down migrate logins api mock openapi gateway benchmark capture intake browser shops relay worker dispatcher reconciler evaluate transcripts check-agents fmt $(GATES)
+.PHONY: check sync chromium up down migrate logins api mock openapi gateway benchmark capture intake browser shops relay worker dispatcher reconciler evaluate evaluate-judge transcripts check-agents fmt $(GATES)
 
 # Runs every gate, four at a time, reports all failures, and fails if any gate failed.
 check:
@@ -103,6 +103,10 @@ reconciler: sync
 # Prints the accuracy of extraction and of the safety filter on the labelled fixtures.
 evaluate: sync
 	uv run --no-sync python -m cybertrace.agents.evaluate
+
+# Scores the second check of drafts with the local model. It needs `ollama serve`.
+evaluate-judge: sync
+	uv run --no-sync --env-file .env python -m cybertrace.agents.evaluate --judge
 
 # Records the conversation agent's answers in docs/transcripts. It needs `ollama serve`.
 transcripts: sync

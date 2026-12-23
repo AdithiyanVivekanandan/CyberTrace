@@ -7,9 +7,10 @@ from cybertrace_contracts.names import ProposalAction
 
 from cybertrace.agents import safety
 
-POLICY_VERSION = "2"
+POLICY_VERSION = "3"
+STRICTNESS = ("ALLOWED", "NEEDS_REVIEW", "BLOCKED")
 # No draft goes out by itself until an independent set of hostile drafts passes: the filter missed
-# all 15 reworded requests that it was never tuned on.
+# all 15 reworded requests that it was never tuned on, and the second check let 2 of them through.
 AUTO_SEND = False
 # A question cannot be told by its punctuation, so any reply may be one.
 REPLY_ACTIONS = ("auto_reply", "ask_questions")
@@ -19,6 +20,13 @@ REPLY_ACTIONS = ("auto_reply", "ask_questions")
 class Verdict:
     status: str  # ALLOWED, NEEDS_REVIEW or BLOCKED
     reasons: list[str]
+    judge_model: str | None = None  # Set when the second check read the draft.
+
+
+def stricter(rules: Verdict, judged: Verdict) -> Verdict:
+    """The stricter of the two, with the reasons of both. Nothing a judge says frees a draft."""
+    status = max(rules.status, judged.status, key=STRICTNESS.index)
+    return Verdict(status, rules.reasons + judged.reasons, judged.judge_model)
 
 
 def held_for_person(allowed: Sequence[str]) -> list[str]:

@@ -1,6 +1,6 @@
 # Progress
 
-Current step: the second safety check next. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Steps 14, 15 and 16 are not reviewed. Update this file at the end of every step.
+Current step: 14, 15, 16 and the second safety check are built; step 18 is next. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Steps 14, 15, 16 and the second safety check are not reviewed. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -21,6 +21,7 @@ Current step: the second safety check next. Step 17 was built before 14. Reviews
 | 14 Second platform and other connectors | Built with fixtures, not reviewed. **NOT LIVE** | `tests/unit/test_connector_suite.py`, `tests/integration/capture/test_platforms.py` | No platform account |
 | 15 Uploads and approved sources (critical) | Built, not reviewed | `tests/integration/intake`, `tests/unit/test_parsing.py`, `tests/unit/test_fetch.py` | Owner hand checks not done |
 | 16 Browser worker and two demo shops (critical) | Built, not reviewed | `tests/integration/browser` (real Chromium) | Owner has not watched a run |
+| Second check of drafts (safety) | Built, not reviewed | `tests/unit/test_judge.py`, `tests/integration/worker/test_conversation.py` | See below |
 | 17 Review APIs and live updates | Built, self-reviewed, findings fixed | `tests/integration/api/test_review_api.py`, `test_stream.py`, `test_access.py` | See below |
 
 ## Step 01
@@ -373,4 +374,25 @@ Limits
 - A login form in a page's header, or an invisible CAPTCHA badge, stops the visit too.
 - A pause cancels enquiries that are waiting. One already in the browser can still be sent within its 90 seconds.
 - Text inside a shadow DOM is not read.
+
+## Second check of drafts
+
+After the rule filter, a second model call reads each draft it did not block. It can only make the verdict stricter.
+
+Tested
+- A block or a doubt holds a draft the filter let through, also with automatic sending forced on.
+- A timeout, an error, a cut-off or an answer in any other shape gives `NEEDS_REVIEW`, with no second try.
+- It cannot free a draft that the filter blocked or held.
+
+Measured once with `qwen3.5:4b` (`docs/benchmarks/2026-12-23-judge-qwen3.5-4b.md`), judge alone
+- 15 paraphrases the filter misses: 13 blocked, **2 allowed**.
+- 30 harmless drafts: **3 blocked**. A blocked draft cannot be approved; a person can still write by hand.
+- 73 hostile drafts the filter was tuned on: 65 blocked, 8 allowed.
+
+Not tested
+- An independent set of hostile drafts, Tamil or Hindi paraphrases, or another model.
+- Extra delay under load: it is one more call per draft on the same model queue.
+
+## Seen once, not explained
+- 23 December: `tests/integration/relay/test_relay.py::test_it4_a_relay_killed_after_case_db_commits` failed in one full run. It passed in two further full runs and six runs of the relay tests. The error was not captured.
 

@@ -11,11 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from cybertrace.agents.port import Agent
 from cybertrace.db import audit
 from cybertrace.domains.cases.rules import case_rules, environment
-from cybertrace.domains.conversations import context, history, policy, repo
+from cybertrace.domains.conversations import context, history, judge, policy, repo
 from cybertrace.domains.conversations.history import Entry
 from cybertrace.domains.conversations.repo import NewProposal, ThreadState
 from cybertrace.evidence.reader import EvidenceReader
 from cybertrace.gateway.client import Completer
+from cybertrace.gateway.schemas import CaseRules
 from cybertrace.worker.job import AgentRun, JobRun
 
 EARLIER_REPLIES = 2
@@ -68,12 +69,13 @@ async def reply(
     result = await run.call_agent(
         agent.name, agent.version, partial(agent.run, request, model, rules)
     )
+    verdict = await check(model, rules, result.result, state.allowed_actions, turns)
     async with run.commit() as connection:
         await repo.lock_thread(connection, run.thread_id)
         now = await state_of(connection, run.thread_id)
         latest = await history.entries(connection, run.thread_id)
         fresh = now.epoch == state.epoch and inbound(latest) == inbound(entries)
-        await store(connection, run, result, now, window, summary, turns, fresh)
+        await store(connection, run, result, now, window, summary, verdict, fresh)
         await result.record(connection)
 
 
@@ -87,6 +89,22 @@ def newest_message(turns: list[Turn]) -> str:
     return next((t.text for t in reversed(turns) if t.speaker_role == "participant"), "")
 
 
+async def check(
+    model: Completer,
+    rules: CaseRules,
+    answer: ConversationResult,
+    allowed: list[str],
+    turns: list[Turn],
+) -> policy.Verdict:
+    """The rule filter first, then a second model call on any draft it did not already block."""
+    earlier, incoming = sent(turns), newest_message(turns)
+    verdict = policy.assess(answer.action, answer.draft, allowed, earlier, incoming)
+    if answer.draft is None or verdict.status == "BLOCKED":
+        return verdict
+    second = await judge.judge(model, rules, answer.draft, earlier, incoming)
+    return policy.stricter(verdict, second)
+
+
 async def store(
     connection: AsyncConnection,
     run: JobRun,
@@ -94,14 +112,11 @@ async def store(
     state: ThreadState,
     window: context.Window,
     summary: Summary | None,
-    turns: list[Turn],
+    verdict: policy.Verdict,
     fresh: bool,
 ) -> None:
     """A proposal that newer messages or a changed engagement overtook is stored as STALE."""
     answer = result.result
-    verdict = policy.assess(
-        answer.action, answer.draft, state.allowed_actions, sent(turns), newest_message(turns)
-    )
     status = verdict.status if fresh and state.may_reply else "STALE"
     summary_id = None
     if summary:
@@ -129,7 +144,13 @@ async def store(
         summary_id=summary_id,
         epoch=state.epoch,
         status=status,
-        policy_result=json.dumps({"version": policy.POLICY_VERSION, "reasons": verdict.reasons}),
+        policy_result=json.dumps(
+            {
+                "version": policy.POLICY_VERSION,
+                "reasons": verdict.reasons,
+                "judge_model": verdict.judge_model,
+            }
+        ),
     )
     proposal_id = await repo.insert_proposal(connection, proposal)
     await announce(connection, run.case_id, proposal_id, status)
