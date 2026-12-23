@@ -123,7 +123,8 @@ async def updates(
     """Ends when the stream is old, when access is gone, or if an update is missing."""
     loop = asyncio.get_running_loop()
     started = beat = loop.time()
-    yield ": connected\n\n"
+    # The position comes first. A browser that has one resumes there even if nothing was sent.
+    yield f": connected\nid: {seq}\n\n"
     while loop.time() - started < MAX_AGE_S:
         rows = await poll(engine, token_sha256, case_id, seq)
         if rows is None or (rows and rows[0].seq != seq + 1):
