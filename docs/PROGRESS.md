@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 14, 15, 16 and the second safety check are built; step 18 is next. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Steps 14, 15, 16 and the second safety check are not reviewed. Update this file at the end of every step.
+Current step: 18 built; 19 next. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Steps 14, 15, 16 and the second safety check are not reviewed. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -22,6 +22,7 @@ Current step: 14, 15, 16 and the second safety check are built; step 18 is next.
 | 15 Uploads and approved sources (critical) | Built, not reviewed | `tests/integration/intake`, `tests/unit/test_parsing.py`, `tests/unit/test_fetch.py` | Owner hand checks not done |
 | 16 Browser worker and two demo shops (critical) | Built, not reviewed | `tests/integration/browser` (real Chromium) | Owner has not watched a run |
 | Second check of drafts (safety) | Built, not reviewed | `tests/unit/test_judge.py`, `tests/integration/worker/test_conversation.py` | See below |
+| 18 Correlation and cross-case matches | Built, not reviewed | `tests/integration/worker/test_correlation.py` | Owner hand check not done |
 | 17 Review APIs and live updates | Built, self-reviewed, findings fixed | `tests/integration/api/test_review_api.py`, `test_stream.py`, `test_access.py` | See below |
 
 ## Step 01
@@ -395,4 +396,12 @@ Not tested
 
 ## Seen once, not explained
 - 23 December: `tests/integration/relay/test_relay.py::test_it4_a_relay_killed_after_case_db_commits` failed in one full run. It passed in two further full runs and six runs of the relay tests. The error was not captured.
+
+## Step 18
+
+Tested: one UPI ID in two chats gives one exact link; a near miss gives a weak one; a negated value gives none; a repeat run changes nothing; rejecting a finding retires its link; a value shared by more than 10 accounts is not linked (audit `links.limited`). The cross-case endpoint and its access rows are from step 17.
+
+Not tested: Member 4's agent (the stand-in returns nothing); two real platforms (the test uses two connections); large cases.
+
+Limits: imported historical records belong to no account, so they are not linked. A case with over 500 links keeps the first 500.
 

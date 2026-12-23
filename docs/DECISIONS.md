@@ -90,6 +90,7 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-23: What the navigator did is kept in the send's result evidence, not in `work.agent_runs`, which needs a job.
 - 2026-12-23: The stand-in navigator is rule-based and knows no particular shop.
 - 2026-12-23: Every draft the rule filter did not block is read by a second model call of the backend's own. Its `block` is `BLOCKED`, its `review` and every failure are `NEEDS_REVIEW`, and its `allow` changes nothing. `AUTO_SEND` stays off.
+- 2026-12-23: Correlation recomputes the whole case. A link with unchanged findings keeps its version and its review. Names, aliases, places and products link nothing.
 
 Open
 - Reuse the existing FastAPI and Qwen code, or start clean. This kit assumes clean.

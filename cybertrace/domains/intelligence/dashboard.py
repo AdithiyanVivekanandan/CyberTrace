@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from cybertrace.core.errors import AppError
 from cybertrace.core.paging import Page, PageRequest
-from cybertrace.db import audit
+from cybertrace.db import audit, jobs
 from cybertrace.db.idempotency import Reply, RequestKey, run_once
 from cybertrace.domains.auth.service import Caller
 from cybertrace.domains.cases import rules
@@ -126,6 +126,14 @@ async def review_observation(
             withdrawn: list[LinkVersion] = []
             if state in ("REJECTED", "SUPERSEDED"):
                 withdrawn = await repo.withdraw_links(connection, case_id, observation_id)
+            if state in ("REJECTED", "SUPERSEDED"):  # Links are compared again.
+                await jobs.enqueue(
+                    connection,
+                    case_id,
+                    "correlation",
+                    f"correlation:review:{observation_id}:{state}",
+                    {"observation_id": str(observation_id)},
+                )
             # The audit entries and updates come after every row lock. They lock the counters of
             # the case, which a review of a link holds its row while waiting for.
             if corrected_id:

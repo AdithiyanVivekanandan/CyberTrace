@@ -8,6 +8,7 @@ from cybertrace_contracts.agents import CommunicationRequest
 from cybertrace.domains.cases.rules import case_rules, environment
 from cybertrace.domains.conversations import history
 from cybertrace.domains.conversations.service import reply
+from cybertrace.domains.intelligence.correlate import correlate
 from cybertrace.domains.intelligence.service import extract
 from cybertrace.domains.sources import service as sources
 from cybertrace.worker.failures import JobFailed
@@ -57,6 +58,7 @@ def build_steps(tools: Tools) -> dict[str, Sequence[Step]]:
     return fetching | {
         "extraction": extraction,
         "document_extraction": extraction,
+        "correlation": [partial(correlate, tools)],
         "conversation": [
             partial(extract_first, tools),
             partial(analyse, tools),

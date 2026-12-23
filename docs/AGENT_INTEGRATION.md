@@ -29,7 +29,7 @@ The request and result types are in `contracts/cybertrace_contracts/agents.py`, 
 | `document_analysis` | `DocumentRequest` → `DocumentResult` | Yes, for uploaded document text | Observations with page and span |
 | `communication_analysis` | `CommunicationRequest` → `CommunicationResult` | Yes, before a reply | The validated result on the agent run |
 | `conversation` | `ConversationRequest` → `ConversationResult` | Yes, for the newest message | A proposal, checked by the safety filter and policy |
-| `intelligence` | `IntelligenceRequest` → `IntelligenceResult` | **Not yet** (step 18) | |
+| `intelligence` | `IntelligenceRequest` → `IntelligenceResult` | Yes, after new findings in a case | Link versions with their support |
 | `profiling` | `ProfilingRequest` → `ProfilingResult` | **Not yet** (step 19) | |
 | `collection` | `CollectionRequest` → `MentionsResult` | Yes, for fetched pages of approved sources | Observations with their spans |
 | `browser_navigator` | `NavigatorRequest` → `NavigatorResult` | Yes, at each step of a website visit | The actions, in the evidence of the send |

@@ -55,7 +55,7 @@ def test_message_in_observation_out(
         assert TEXT[start:end] == raw
         assert bytes(sha256) == digest
     statuses = [(job[0], job[1]) for job in jobs(scene)]
-    assert statuses == [("COMPLETE", 1), ("QUEUED", 0)]  # Correlation waits for step 18.
+    assert statuses == [("COMPLETE", 1), ("COMPLETE", 1)]  # Extraction, then correlation.
     agents = [(agent, outcome) for agent, _, _, outcome, _ in runs(scene)]
     analysed = (
         [("communication_analysis", "ok"), ("conversation", "ok")] if mode == "ACTIVE" else []
