@@ -4,6 +4,7 @@ An Exchange holds one request with its result. Creating it runs the rules that n
 "cite only supplied IDs". The backend commits nothing from a result until its Exchange is valid.
 """
 
+from itertools import pairwise
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
@@ -157,6 +158,9 @@ class DocumentRequest(TextRequest):
     def check_pages(self) -> Self:
         if not all(page.start <= page.end <= len(self.text) for page in self.pages):
             raise ValueError("a page ends outside the text")
+        # Each offset and each page number must mean one page.
+        if not all(a.page < b.page and a.end <= b.start for a, b in pairwise(self.pages)):
+            raise ValueError("pages must follow one another without overlap")
         return self
 
 

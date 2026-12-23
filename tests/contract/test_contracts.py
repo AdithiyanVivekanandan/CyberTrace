@@ -1,3 +1,4 @@
+import hashlib
 import json
 import subprocess
 import sys
@@ -114,3 +115,22 @@ def test_check_command_handles_a_broken_file(tmp_path: Path, content: bytes) -> 
     assert result.returncode == 1
     assert "Traceback" not in result.stderr
     assert run_check(tmp_path / "missing.json").returncode == 1
+
+
+@pytest.mark.parametrize(
+    "pages",
+    [[(1, 0, 4), (1, 5, 8)], [(2, 0, 4), (1, 5, 8)], [(1, 5, 8), (2, 0, 4)]],
+    ids=["one number twice", "numbers out of order", "offsets out of order"],
+)
+def test_pages_follow_one_another(pages: list[tuple[int, int, int]]) -> None:
+    request = {
+        "schema_version": "1",
+        "environment": "simulated",
+        "event_id": "00000000-0000-0000-0000-000000000001",
+        "event_revision": 1,
+        "text": "abcd\fefg",
+        "text_sha256": hashlib.sha256(b"abcd\fefg").hexdigest(),
+        "pages": [{"page": page, "start": start, "end": end} for page, start, end in pages],
+    }
+    with pytest.raises(ValueError, match="pages must follow one another"):
+        agents.DocumentRequest.model_validate_json(json.dumps(request))
