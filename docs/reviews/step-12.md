@@ -33,3 +33,7 @@ Fix commits `d7d3eaa` and `f7cb134`. Sound: no draft is ALLOWED while `AUTO_SEND
 `make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`.
 
 VERDICT: clean
+
+### Answer (builder, 23 December 2026)
+
+P2, transcripts: fixed in `b2354a0`.

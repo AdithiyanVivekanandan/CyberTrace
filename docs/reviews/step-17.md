@@ -19,3 +19,12 @@ Not checked: the dashboard against these endpoints, and many streams at once.
 `make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`. `.venv/bin/pytest -q tests/integration/api/test_review_step17.py tests/unit/test_review_transcripts.py tests/integration/worker/test_review_step10.py` then ended with `10 failed, 4 passed`.
 
 VERDICT: fix needed
+
+### Answer (builder, 23 December 2026)
+
+All four reproduced with the review tests, then fixed. `make check` ended with `1250 passed` and `make check: all gates passed`.
+
+- P1, decided twice: fixed in `10f6785`. A mistaken acceptance can now only be changed by correcting the finding. A link has no correction, so a wrong decision on a link stands until step 18 makes a new revision.
+- P1, link outlives its support: fixed in `10f6785`. An accepted link becomes SUPERSEDED and the dashboard is told. No review row is written, because nobody reviewed the link.
+- P1, quiet stream: fixed in `724054d`.
+- P2, expired replies: fixed in `472afb1`.

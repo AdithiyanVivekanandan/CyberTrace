@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 17 (14 to 16 not started). Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
+Current step: 14 next. Step 17 was built before it. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Current step: 17 (14 to 16 not started). Steps 02, 03 and 05 are clean. Step 04 
 | 11 Connect the extraction agents | Built, not reviewed; stand-in agents | `tests/integration/worker/test_extraction.py`, `tests/unit/test_normalize.py`, `tests/contract/test_team_agents.py` | See below |
 | 12 Conversation agent and safety filter | Built, not reviewed; filter is weak on indirect wording | `tests/unit/test_safety.py`, `tests/integration/worker/test_conversation.py`, `docs/transcripts/` | See below |
 | 13 Dispatcher, pause and takeover (critical) | Built, not reviewed | `tests/integration/dispatch`, `tests/integration/api/test_dispatch_api.py`, `tests/unit/test_only_the_dispatcher_sends.py` | See below |
-| 17 Review APIs and live updates | Built, not reviewed | `tests/integration/api/test_review_api.py`, `test_stream.py`, `test_access.py` | See below |
+| 17 Review APIs and live updates | Built, self-reviewed, findings fixed | `tests/integration/api/test_review_api.py`, `test_stream.py`, `test_access.py` | See below |
 
 ## Step 01
 
@@ -31,7 +31,7 @@ Tested
 - A fresh clone ran `make up` and `make check` on the build machine.
 
 Not tested
-- CI has never run. There is no GitHub repository: the owner removed it.
+- CI has never run. `.github/` is ignored by git, so the workflow is not in the repository.
 - The test server is used only as superuser, so nothing here proves isolation. Runtime logins arrive in step 02.
 - A log handler that a library adds after `configure_logging()` still writes raw text. Step 05 turns uvicorn's own handlers off and tests that.
 - PostgreSQL still logs FATAL messages, such as a failed login with its user name.
@@ -303,6 +303,8 @@ Not tested
 
 Known limits
 - No edit-and-approve: reject, then send a manual reply.
+- Accept, reject and defer work only on PENDING or DEFERRED (01 section 11). A finding is changed by correcting it. A link cannot be changed once decided.
+- A held reply expires after 30 minutes. If nobody reads it in time, none is written until the participant writes again.
 - Assessments can be read, not reviewed: there is no table for those reviews.
 - Uploads and sources come with step 15, snapshots and reports with step 19. Remarks on a report too.
 

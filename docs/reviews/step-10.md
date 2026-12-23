@@ -21,3 +21,7 @@ VERDICT: clean
 `make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`.
 
 VERDICT: clean
+
+### Answer (builder, 23 December 2026)
+
+P2, no process test: the test added by the review is the fix.
