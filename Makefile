@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 GATES := lint format types test frozen database database-migrated audit secrets
 .DEFAULT_GOAL := check
-.PHONY: check sync chromium up down migrate logins api mock openapi gateway benchmark capture intake browser shops relay worker dispatcher reconciler seal verify backup restore evaluate evaluate-judge transcripts check-agents fmt $(GATES)
+.PHONY: check sync chromium up down migrate logins api mock openapi gateway benchmark capture intake browser shops relay worker dispatcher reconciler seal verify backup restore demo drills soak evaluate evaluate-judge transcripts check-agents fmt $(GATES)
 
 # Runs every gate, four at a time, reports all failures, and fails if any gate failed.
 check:
@@ -115,6 +115,18 @@ backup:
 # Restores a backup folder FROM into a new, empty server started by `make up`.
 restore:
 	scripts/restore.sh "$$(docker compose ps -q postgres)" "$(FROM)"
+
+# The six organizer demonstrations with simulated platforms. Needs Docker.
+demo: chromium
+	uv run --no-sync python -m tests.drills.demo $(ARGS)
+
+# Kills processes, stops PostgreSQL, fills the disk and drops the network, then checks the data.
+drills: chromium
+	uv run --no-sync python -m tests.drills.failures
+
+# Steady load for MINUTES, then checks for loss, duplicates, stuck jobs and growth.
+soak: chromium
+	uv run --no-sync python -m tests.drills.soak --minutes $(or $(MINUTES),120)
 
 # Prints the accuracy of extraction and of the safety filter on the labelled fixtures.
 evaluate: sync
