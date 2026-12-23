@@ -7,7 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from cybertrace.core.logging import LogEvent
-from cybertrace.db import audit
+from cybertrace.db import audit, jobs
 from cybertrace.db.errors import sqlstate
 from cybertrace.db.logins import Database
 from cybertrace.db.transactions import service_transaction
@@ -119,10 +119,12 @@ async def record(
     await apply_deletion(case, case_id, event, thread, history, routing)
     job_type = choose_job(routing, may_converse, event.text_sha256 is not None)
     if job_type:
-        job_id = await repo.insert_job(case, case_id, job_type, event.event_id, thread_id)
-        if job_id:
-            payload: dict[str, JsonValue] = {"job_id": str(job_id), "status": "QUEUED"}
-            await audit.emit(case, case_id, "job.updated", payload)
+        # The key depends only on the event, so a repeat cannot create a second job.
+        payload: dict[str, str | None] = {
+            "event_id": str(event.event_id),
+            "thread_id": str(thread_id) if thread_id else None,
+        }
+        await jobs.enqueue(case, case_id, job_type, f"{job_type}:{event.event_id}", payload)
     detail: dict[str, JsonValue] = {"kind": event.kind, "origin": event.origin, "job": job_type}
     await audit.log(case, case_id, "event.relayed", "event", event.event_id, detail)
     reference: dict[str, JsonValue] = {

@@ -1,11 +1,9 @@
 """The SQL of the relay. The first part uses evidence_db, the second one case_db."""
 
-import json
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from pydantic import JsonValue
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -351,31 +349,6 @@ async def note_inbound(case: AsyncConnection, event: CapturedEvent) -> None:
         ),
         {"connection_id": event.connection_id, "captured_at": event.captured_at},
     )
-
-
-async def insert_job(
-    case: AsyncConnection, case_id: UUID, job_type: str, event_id: UUID, thread_id: UUID | None
-) -> UUID | None:
-    """The key depends only on the event, so a repeat cannot create a second job."""
-    payload: dict[str, JsonValue] = {
-        "event_id": str(event_id),
-        "thread_id": str(thread_id) if thread_id else None,
-    }
-    result = await case.execute(
-        text(
-            "INSERT INTO work.jobs (job_id, case_id, work_key, job_type, payload)"
-            " VALUES (:job_id, :case_id, :work_key, :job_type, CAST(:payload AS jsonb))"
-            " ON CONFLICT (work_key) DO NOTHING RETURNING job_id"
-        ),
-        {
-            "job_id": uuid4(),
-            "case_id": case_id,
-            "work_key": f"{job_type}:{event_id}",
-            "job_type": job_type,
-            "payload": json.dumps(payload),
-        },
-    )
-    return result.scalar_one_or_none()
 
 
 async def invalidate_drafts(case: AsyncConnection, thread_id: UUID) -> list[UUID]:
