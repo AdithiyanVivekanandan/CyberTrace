@@ -13,7 +13,7 @@ from cybertrace_contracts.api import ErrorResponse, LiveUpdate
 from cybertrace_contracts.names import ErrorCode
 from fastapi import FastAPI
 from fastapi.routing import APIRoute, APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
 
 from cybertrace.api.dependencies import SESSION_COOKIE
 from cybertrace.api.errors import STATUS
@@ -21,10 +21,14 @@ from cybertrace.api.openapi import FILE, openapi_text
 from cybertrace.domains.auth.router import router as auth
 from cybertrace.domains.cases.router import router as cases
 from cybertrace.domains.connections.router import router as connections
+from cybertrace.domains.conversations.router import router as conversations
 from cybertrace.domains.dispatch.router import router as dispatch
 from cybertrace.domains.engagements.router import router as engagements
+from cybertrace.domains.evidence.router import router as evidence
+from cybertrace.domains.intelligence.router import router as intelligence
+from cybertrace.domains.oversight.router import router as oversight
 from cybertrace.mock.examples import BUILT, LATER, Example
-from cybertrace.mock.server import create_mock
+from cybertrace.mock.server import FILES, STREAM_PATH, create_mock
 
 ORIGIN = "http://localhost:5173"
 DESIGN = Path("docs/design/01-database-design.md")
@@ -48,7 +52,17 @@ def ask(app: FastAPI, method: str, path: str, **headers: str) -> httpx.Response:
 
 def models() -> dict[tuple[str, str], type[BaseModel] | None]:
     """The response model of every built endpoint."""
-    routers: list[APIRouter] = [auth, cases, engagements, connections, dispatch]
+    routers: list[APIRouter] = [
+        auth,
+        cases,
+        engagements,
+        connections,
+        dispatch,
+        conversations,
+        evidence,
+        intelligence,
+        oversight,
+    ]
     return {
         (method, "/v1" + route.path): route.response_model
         for router in routers
@@ -68,8 +82,11 @@ def test_every_built_endpoint_has_one_example() -> None:
         for path, item in json.loads(openapi_text())["paths"].items()
         for method, operation in item.items()
     ]
+    # The stream and the download have no JSON body; the mock serves them with their own handlers.
+    special = {("GET", STREAM_PATH, "200"), ("GET", FILES[0], "200")}
+    assert special <= set(operations)
     assert sorted((item.method, item.path, str(item.status)) for item in BUILT) == sorted(
-        operations
+        set(operations) - special
     )
 
 
@@ -79,8 +96,9 @@ def test_built_examples_have_the_real_shape(example: Example) -> None:
     if model is None:
         assert example.status == 204 or example.path in ("/health", "/ready")
         return
-    checked = model.model_validate_json(json.dumps(example.body))
-    assert checked.model_dump(mode="json") == example.body
+    adapter = TypeAdapter(model)  # Some answers are a plain list of models.
+    checked = adapter.validate_json(json.dumps(example.body))
+    assert adapter.dump_python(checked, mode="json") == example.body
 
 
 def test_the_design_has_no_endpoint_without_an_answer(mock: FastAPI) -> None:

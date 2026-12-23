@@ -1700,10 +1700,1671 @@
           }
         }
       }
+    },
+    "/v1/cases/{case_id}/threads": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "List Threads",
+        "operationId": "list_threads_v1_cases__case_id__threads_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Thread_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/threads/{thread_id}/turns": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "List Turns",
+        "description": "Oldest first. Every text shown is in the custody record.",
+        "operationId": "list_turns_v1_cases__case_id__threads__thread_id__turns_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Turn_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/proposals": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "List Proposals",
+        "description": "Newest first. status=NEEDS_REVIEW lists what waits for a person.",
+        "operationId": "list_proposals_v1_cases__case_id__proposals_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "DRAFT",
+                    "NEEDS_REVIEW",
+                    "ALLOWED",
+                    "REJECTED",
+                    "STALE",
+                    "EXPIRED",
+                    "BLOCKED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Proposal_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/proposals/{proposal_id}/reviews": {
+      "post": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Review Proposal",
+        "operationId": "review_proposal_v1_cases__case_id__proposals__proposal_id__reviews_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proposal Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/events/{event_id}": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Get Event",
+        "operationId": "get_event_v1_cases__case_id__events__event_id__get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/receipts/{receipt_id}/raw": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Get Receipt",
+        "description": "The bytes exactly as received, always as a download so that a browser never renders them.",
+        "operationId": "get_receipt_v1_cases__case_id__receipts__receipt_id__raw_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "receipt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Receipt Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/observations": {
+      "get": {
+        "tags": [
+          "intelligence"
+        ],
+        "summary": "List Observations",
+        "operationId": "list_observations_v1_cases__case_id__observations_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "review_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PENDING",
+                    "ACCEPTED",
+                    "REJECTED",
+                    "DEFERRED",
+                    "SUPERSEDED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Review State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Observation_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/observations/{observation_id}/source": {
+      "get": {
+        "tags": [
+          "intelligence"
+        ],
+        "summary": "List Spans",
+        "operationId": "list_spans_v1_cases__case_id__observations__observation_id__source_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "observation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Observation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Span"
+                  },
+                  "title": "Response List Spans V1 Cases  Case Id  Observations  Observation Id  Source Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/observations/{observation_id}/cross-case-matches": {
+      "get": {
+        "tags": [
+          "intelligence"
+        ],
+        "summary": "List Matches",
+        "description": "Only cases the caller is a member of. A supervisor sees every case of the organisation.",
+        "operationId": "list_matches_v1_cases__case_id__observations__observation_id__cross_case_matches_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "observation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Observation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Match"
+                  },
+                  "title": "Response List Matches V1 Cases  Case Id  Observations  Observation Id  Cross Case Matches Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/observations/{observation_id}/reviews": {
+      "post": {
+        "tags": [
+          "intelligence"
+        ],
+        "summary": "Review Observation",
+        "operationId": "review_observation_v1_cases__case_id__observations__observation_id__reviews_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "observation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Observation Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservationReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/links": {
+      "get": {
+        "tags": [
+          "intelligence"
+        ],
+        "summary": "List Links",
+        "operationId": "list_links_v1_cases__case_id__links_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Link_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/links/{link_id}/reviews": {
+      "post": {
+        "tags": [
+          "intelligence"
+        ],
+        "summary": "Review Link",
+        "operationId": "review_link_v1_cases__case_id__links__link_id__reviews_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Link Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/assessments": {
+      "get": {
+        "tags": [
+          "intelligence"
+        ],
+        "summary": "List Assessments",
+        "operationId": "list_assessments_v1_cases__case_id__assessments_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Assessment_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/accounts/{account_id}/profile": {
+      "get": {
+        "tags": [
+          "intelligence"
+        ],
+        "summary": "Get Profile",
+        "operationId": "get_profile_v1_cases__case_id__accounts__account_id__profile_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/remarks": {
+      "post": {
+        "tags": [
+          "intelligence"
+        ],
+        "summary": "Add Remark",
+        "operationId": "add_remark_v1_cases__case_id__remarks_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRemark"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Remark"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "intelligence"
+        ],
+        "summary": "List Remarks",
+        "operationId": "list_remarks_v1_cases__case_id__remarks_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Remark_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/jobs": {
+      "get": {
+        "tags": [
+          "oversight"
+        ],
+        "summary": "List Jobs",
+        "operationId": "list_jobs_v1_cases__case_id__jobs_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Job_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/audit": {
+      "get": {
+        "tags": [
+          "oversight"
+        ],
+        "summary": "List Audit",
+        "operationId": "list_audit_v1_cases__case_id__audit_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AuditEntry_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{case_id}/stream": {
+      "get": {
+        "tags": [
+          "stream"
+        ],
+        "summary": "Stream",
+        "description": "One event per change: IDs and states only. Read the rest over REST.",
+        "operationId": "stream_v1_cases__case_id__stream_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "last-event-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Assertion": {
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "claimed_identity",
+              "contact",
+              "payment",
+              "behaviour",
+              "connection"
+            ],
+            "title": "Section"
+          },
+          "statement": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Statement"
+          },
+          "observation_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Observation Ids"
+          },
+          "link_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Link Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "section",
+          "statement",
+          "observation_ids",
+          "link_ids"
+        ],
+        "title": "Assertion"
+      },
+      "Assessment": {
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Assessment Id"
+          },
+          "review_state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "DEFERRED",
+              "SUPERSEDED"
+            ],
+            "title": "Review State"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "investment_trading",
+              "recruitment",
+              "task_based",
+              "ecommerce",
+              "customer_care_impersonation",
+              "loan_financial",
+              "other_financial",
+              "undetermined"
+            ],
+            "title": "Category"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "observation_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Observation Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assessment_id",
+          "review_state",
+          "account_id",
+          "category",
+          "rationale",
+          "observation_ids"
+        ],
+        "title": "Assessment"
+      },
+      "AuditEntry": {
+        "properties": {
+          "entry_id": {
+            "type": "integer",
+            "title": "Entry Id"
+          },
+          "actor_kind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "service",
+              "agent"
+            ],
+            "title": "Actor Kind"
+          },
+          "actor_id": {
+            "type": "string",
+            "title": "Actor Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "target_kind": {
+            "type": "string",
+            "title": "Target Kind"
+          },
+          "target_id": {
+            "type": "string",
+            "title": "Target Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_id",
+          "actor_kind",
+          "actor_id",
+          "action",
+          "target_kind",
+          "target_id",
+          "at"
+        ],
+        "title": "AuditEntry"
+      },
       "Capability": {
         "properties": {
           "operation": {
@@ -1959,6 +3620,107 @@
           "reason"
         ],
         "title": "ConsentRevocation"
+      },
+      "Correction": {
+        "properties": {
+          "raw_value": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n\\t]*$",
+            "title": "Raw Value"
+          },
+          "obs_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "alias",
+                  "phone",
+                  "email",
+                  "handle",
+                  "profile_url",
+                  "telegram_id",
+                  "whatsapp_id",
+                  "upi_id",
+                  "bank_account",
+                  "crypto_address",
+                  "url",
+                  "domain",
+                  "location",
+                  "organization",
+                  "related_person",
+                  "product",
+                  "scheme",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obs Type"
+          },
+          "claim_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "observed",
+                  "claimed",
+                  "inferred"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Type"
+          },
+          "polarity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "affirmed",
+                  "negated",
+                  "hypothetical",
+                  "example"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Polarity"
+          },
+          "speaker_role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "participant",
+                  "bot",
+                  "investigator",
+                  "quoted_third_party",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "raw_value"
+        ],
+        "title": "Correction",
+        "description": "What the finding should have said. Whatever is left out stays as it was."
       },
       "Dispatch": {
         "properties": {
@@ -2329,6 +4091,130 @@
         "title": "ErrorResponse",
         "description": "The body of every error. It has no schema_version, because its shape is fixed."
       },
+      "Event": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "text_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Sha256"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Captured At"
+          },
+          "integrity_ok": {
+            "type": "boolean",
+            "title": "Integrity Ok"
+          },
+          "receipt_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Receipt Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "revision",
+          "text",
+          "text_sha256",
+          "captured_at",
+          "integrity_ok",
+          "receipt_id"
+        ],
+        "title": "Event",
+        "description": "text is null if the event has none, or if integrity_ok is false."
+      },
+      "Job": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "LEASED",
+              "RUNNING",
+              "RETRY_WAIT",
+              "COMPLETE",
+              "FAILED",
+              "DEAD_LETTER"
+            ],
+            "title": "Status"
+          },
+          "job_type": {
+            "type": "string",
+            "title": "Job Type"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "max_attempts": {
+            "type": "integer",
+            "title": "Max Attempts"
+          },
+          "last_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Code"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "job_type",
+          "attempts",
+          "max_attempts",
+          "last_error_code",
+          "created_at"
+        ],
+        "title": "Job",
+        "description": "last_error_code is a code, never message text."
+      },
       "JsonValue": {},
       "Lead": {
         "properties": {
@@ -2424,6 +4310,130 @@
         ],
         "title": "Lead"
       },
+      "Link": {
+        "properties": {
+          "link_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Link Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "DEFERRED",
+              "SUPERSEDED"
+            ],
+            "title": "Status"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "account_a": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account A"
+          },
+          "account_b": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account B"
+          },
+          "relation_type": {
+            "type": "string",
+            "title": "Relation Type"
+          },
+          "strength": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "contextual",
+              "weak"
+            ],
+            "title": "Strength"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "observation_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Observation Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "link_id",
+          "status",
+          "revision",
+          "account_a",
+          "account_b",
+          "relation_type",
+          "strength",
+          "explanation",
+          "observation_ids"
+        ],
+        "title": "Link"
+      },
+      "LinkReview": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "reject",
+              "defer"
+            ],
+            "title": "Decision"
+          },
+          "revision": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "expected_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "DEFERRED",
+              "SUPERSEDED"
+            ],
+            "title": "Expected Status"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Rationale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision",
+          "revision",
+          "expected_status",
+          "rationale"
+        ],
+        "title": "LinkReview"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -2472,6 +4482,72 @@
         ],
         "title": "ManualReply",
         "description": "expected_epoch is the epoch the user was looking at. If it changed, the answer is 409."
+      },
+      "Match": {
+        "properties": {
+          "other_case_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Other Case Id"
+          },
+          "other_case_ref": {
+            "type": "string",
+            "title": "Other Case Ref"
+          },
+          "other_observation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Other Observation Id"
+          },
+          "obs_type": {
+            "type": "string",
+            "enum": [
+              "name",
+              "alias",
+              "phone",
+              "email",
+              "handle",
+              "profile_url",
+              "telegram_id",
+              "whatsapp_id",
+              "upi_id",
+              "bank_account",
+              "crypto_address",
+              "url",
+              "domain",
+              "location",
+              "organization",
+              "related_person",
+              "product",
+              "scheme",
+              "other"
+            ],
+            "title": "Obs Type"
+          },
+          "normalized_value": {
+            "type": "string",
+            "title": "Normalized Value"
+          },
+          "strength": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "weak"
+            ],
+            "title": "Strength"
+          }
+        },
+        "type": "object",
+        "required": [
+          "other_case_id",
+          "other_case_ref",
+          "other_observation_id",
+          "obs_type",
+          "normalized_value",
+          "strength"
+        ],
+        "title": "Match",
+        "description": "The same or a similar value in another case. A lead, never a statement of identity."
       },
       "Me": {
         "properties": {
@@ -2896,6 +4972,45 @@
         "title": "NewParticipant",
         "description": "A consenting test participant. consent_ref says where the consent is recorded."
       },
+      "NewRemark": {
+        "properties": {
+          "target_kind": {
+            "type": "string",
+            "enum": [
+              "case",
+              "observation",
+              "link",
+              "assessment",
+              "profile"
+            ],
+            "title": "Target Kind"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "is_follow_up": {
+            "type": "boolean",
+            "title": "Is Follow Up",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target_kind",
+          "target_id",
+          "body"
+        ],
+        "title": "NewRemark"
+      },
       "NewRoute": {
         "properties": {
           "provider_thread_ref": {
@@ -2913,6 +5028,281 @@
         ],
         "title": "NewRoute",
         "description": "Ties one conversation on the connection to this engagement."
+      },
+      "Observation": {
+        "properties": {
+          "observation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Observation Id"
+          },
+          "review_state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "DEFERRED",
+              "SUPERSEDED"
+            ],
+            "title": "Review State"
+          },
+          "obs_type": {
+            "type": "string",
+            "enum": [
+              "name",
+              "alias",
+              "phone",
+              "email",
+              "handle",
+              "profile_url",
+              "telegram_id",
+              "whatsapp_id",
+              "upi_id",
+              "bank_account",
+              "crypto_address",
+              "url",
+              "domain",
+              "location",
+              "organization",
+              "related_person",
+              "product",
+              "scheme",
+              "other"
+            ],
+            "title": "Obs Type"
+          },
+          "raw_value": {
+            "type": "string",
+            "title": "Raw Value"
+          },
+          "normalized_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Value"
+          },
+          "claim_type": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "claimed",
+              "inferred"
+            ],
+            "title": "Claim Type"
+          },
+          "polarity": {
+            "type": "string",
+            "enum": [
+              "affirmed",
+              "negated",
+              "hypothetical",
+              "example"
+            ],
+            "title": "Polarity"
+          },
+          "speaker_role": {
+            "type": "string",
+            "enum": [
+              "participant",
+              "bot",
+              "investigator",
+              "quoted_third_party",
+              "unknown"
+            ],
+            "title": "Speaker Role"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "authorized_test",
+              "simulated"
+            ],
+            "title": "Environment"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "historical",
+              "investigator"
+            ],
+            "title": "Origin"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          },
+          "source_deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Deleted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observation_id",
+          "review_state",
+          "obs_type",
+          "raw_value",
+          "normalized_value",
+          "claim_type",
+          "polarity",
+          "speaker_role",
+          "account_id",
+          "environment",
+          "origin",
+          "supersedes_id",
+          "source_deleted_at"
+        ],
+        "title": "Observation",
+        "description": "One finding. supersedes_id names the finding that this one corrects."
+      },
+      "ObservationReview": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "reject",
+              "defer",
+              "correct"
+            ],
+            "title": "Decision"
+          },
+          "expected_state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "DEFERRED",
+              "SUPERSEDED"
+            ],
+            "title": "Expected State"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "corrected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Correction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision",
+          "expected_state"
+        ],
+        "title": "ObservationReview",
+        "description": "expected_state is the state the reviewer saw. corrected goes with correct, and only then."
+      },
+      "Page_Assessment_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Assessment"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset",
+            "description": "Send it as offset for the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "Page[Assessment]"
+      },
+      "Page_AuditEntry_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset",
+            "description": "Send it as offset for the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "Page[AuditEntry]"
       },
       "Page_Case_": {
         "properties": {
@@ -3030,6 +5420,35 @@
         ],
         "title": "Page[Engagement]"
       },
+      "Page_Job_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset",
+            "description": "Send it as offset for the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "Page[Job]"
+      },
       "Page_Lead_": {
         "properties": {
           "items": {
@@ -3059,6 +5478,64 @@
         ],
         "title": "Page[Lead]"
       },
+      "Page_Link_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset",
+            "description": "Send it as offset for the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "Page[Link]"
+      },
+      "Page_Observation_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset",
+            "description": "Send it as offset for the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "Page[Observation]"
+      },
       "Page_Participant_": {
         "properties": {
           "items": {
@@ -3087,6 +5564,122 @@
           "next_offset"
         ],
         "title": "Page[Participant]"
+      },
+      "Page_Proposal_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Proposal"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset",
+            "description": "Send it as offset for the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "Page[Proposal]"
+      },
+      "Page_Remark_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Remark"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset",
+            "description": "Send it as offset for the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "Page[Remark]"
+      },
+      "Page_Thread_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Thread"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset",
+            "description": "Send it as offset for the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "Page[Thread]"
+      },
+      "Page_Turn_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset",
+            "description": "Send it as offset for the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "Page[Turn]"
       },
       "Participant": {
         "properties": {
@@ -3131,6 +5724,202 @@
         ],
         "title": "Participant"
       },
+      "Profile": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "review_state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "DEFERRED",
+              "SUPERSEDED"
+            ],
+            "title": "Review State"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "assertions": {
+            "items": {
+              "$ref": "#/components/schemas/Assertion"
+            },
+            "type": "array",
+            "title": "Assertions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "version",
+          "review_state",
+          "stale",
+          "assertions"
+        ],
+        "title": "Profile"
+      },
+      "Proposal": {
+        "properties": {
+          "proposal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Proposal Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "NEEDS_REVIEW",
+              "ALLOWED",
+              "REJECTED",
+              "STALE",
+              "EXPIRED",
+              "BLOCKED"
+            ],
+            "title": "Status"
+          },
+          "thread_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Thread Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "wait",
+              "escalate",
+              "propose_close"
+            ],
+            "title": "Action"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "draft_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Text"
+          },
+          "draft_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Sha256"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "epoch": {
+            "type": "integer",
+            "title": "Epoch"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proposal_id",
+          "status",
+          "thread_id",
+          "action",
+          "reason_code",
+          "draft_text",
+          "draft_sha256",
+          "reasons",
+          "epoch",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "Proposal",
+        "description": "reasons says why it is held or blocked. Send draft_sha256 and epoch back to review it."
+      },
+      "ProposalReview": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision"
+          },
+          "expected_epoch": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Expected Epoch"
+          },
+          "draft_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Sha256"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision",
+          "expected_epoch"
+        ],
+        "title": "ProposalReview",
+        "description": "The epoch and draft digest that the reviewer saw. draft_sha256 is null without a draft."
+      },
       "Reconciliation": {
         "properties": {
           "outcome": {
@@ -3156,6 +5945,93 @@
         ],
         "title": "Reconciliation",
         "description": "What the investigator found out about a send with no answer. note says how."
+      },
+      "Remark": {
+        "properties": {
+          "remark_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Remark Id"
+          },
+          "target_kind": {
+            "type": "string",
+            "enum": [
+              "case",
+              "observation",
+              "link",
+              "assessment",
+              "profile"
+            ],
+            "title": "Target Kind"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "is_follow_up": {
+            "type": "boolean",
+            "title": "Is Follow Up"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "author_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Author Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "remark_id",
+          "target_kind",
+          "target_id",
+          "body",
+          "is_follow_up",
+          "at",
+          "author_id"
+        ],
+        "title": "Remark"
+      },
+      "Review": {
+        "properties": {
+          "review_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Review Id"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "accept",
+              "reject",
+              "defer",
+              "correct"
+            ],
+            "title": "Decision"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "review_id",
+          "decision",
+          "at"
+        ],
+        "title": "Review",
+        "description": "A decision that is now on record."
       },
       "RevokedConsent": {
         "properties": {
@@ -3218,6 +6094,252 @@
           "status"
         ],
         "title": "Route"
+      },
+      "Span": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "event_revision": {
+            "type": "integer",
+            "title": "Event Revision"
+          },
+          "text_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Text Sha256"
+          },
+          "source_kind": {
+            "type": "string",
+            "enum": [
+              "message",
+              "document",
+              "web_page"
+            ],
+            "title": "Source Kind"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "event_revision",
+          "text_sha256",
+          "source_kind",
+          "page",
+          "start",
+          "end",
+          "excerpt"
+        ],
+        "title": "Span",
+        "description": "Where a finding was read. start and end count Unicode code points of the event's text."
+      },
+      "Thread": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Thread Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "COMPLETED",
+              "FAILED"
+            ],
+            "title": "Status"
+          },
+          "engagement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Engagement Id"
+          },
+          "connection_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Connection Id"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "authorized_test",
+              "simulated"
+            ],
+            "title": "Environment"
+          },
+          "timeline_version": {
+            "type": "integer",
+            "title": "Timeline Version"
+          },
+          "automation_hold": {
+            "type": "boolean",
+            "title": "Automation Hold"
+          },
+          "hold_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id",
+          "status",
+          "engagement_id",
+          "connection_id",
+          "environment",
+          "timeline_version",
+          "automation_hold",
+          "hold_reason"
+        ],
+        "title": "Thread"
+      },
+      "Turn": {
+        "properties": {
+          "turn_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Turn Id"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "event_kind": {
+            "type": "string",
+            "title": "Event Kind"
+          },
+          "event_revision": {
+            "type": "integer",
+            "title": "Event Revision"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "inbound",
+              "outbound"
+            ],
+            "title": "Direction"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "participant",
+              "bot",
+              "investigator",
+              "simulation"
+            ],
+            "title": "Origin"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "supersedes_turn_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Turn Id"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Captured At"
+          },
+          "dispatch_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "QUEUED",
+                  "PREPARED",
+                  "SUBMITTING",
+                  "ACCEPTED",
+                  "DELIVERED",
+                  "READ",
+                  "FAILED",
+                  "UNKNOWN",
+                  "CANCELED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch Status"
+          },
+          "integrity_ok": {
+            "type": "boolean",
+            "title": "Integrity Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "turn_id",
+          "seq",
+          "event_id",
+          "event_kind",
+          "event_revision",
+          "direction",
+          "origin",
+          "text",
+          "supersedes_turn_id",
+          "captured_at",
+          "dispatch_status",
+          "integrity_ok"
+        ],
+        "title": "Turn",
+        "description": "One version of one message. supersedes_turn_id names the version it replaces.\n\ndispatch_status is set on our own messages. text is null for a deletion, and if the stored\ntext failed its integrity check."
       }
     }
   }

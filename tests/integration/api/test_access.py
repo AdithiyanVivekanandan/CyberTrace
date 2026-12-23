@@ -1,5 +1,6 @@
 """Every endpoint, as every kind of caller. A new endpoint needs a row here."""
 
+import hashlib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -7,12 +8,14 @@ import pytest
 from fastapi import FastAPI
 from pydantic import JsonValue
 
+from cybertrace.domains.stream import service as stream
 from tests.conftest import PostgresServer
 from tests.integration.api.conftest import Api
-from tests.integration.api.world import ACTORS, People, World, add_people, add_world, send
+from tests.integration.api.world import ACTORS, DRAFT, People, World, add_people, add_world, send
 
 PUBLIC = {("GET", "/health"), ("GET", "/ready"), ("POST", "/v1/auth/login")}
 CASE = "/v1/cases/{case_id}"
+DRAFT_SHA256 = hashlib.sha256(DRAFT.encode()).hexdigest()
 SOON = (datetime.now(UTC) + timedelta(days=1)).isoformat()
 
 
@@ -96,6 +99,45 @@ ROWS = [
         "422 422 403 403 403 401 403",
         {"outcome": "failed", "note": "checked on the phone"},
     ),
+    Row("GET", CASE + "/threads", MEMBERS_READ),
+    Row("GET", CASE + "/threads/{thread_id}/turns", MEMBERS_READ),
+    Row("GET", CASE + "/proposals", MEMBERS_READ),
+    Row(
+        "POST",
+        CASE + "/proposals/{proposal_id}/reviews",
+        MEMBERS_CREATE,
+        {"decision": "approve", "expected_epoch": 1, "draft_sha256": DRAFT_SHA256},
+    ),
+    Row("GET", CASE + "/observations", MEMBERS_READ),
+    Row("GET", CASE + "/observations/{observation_id}/source", MEMBERS_READ),
+    Row("GET", CASE + "/observations/{observation_id}/cross-case-matches", MEMBERS_READ),
+    Row(
+        "POST",
+        CASE + "/observations/{observation_id}/reviews",
+        MEMBERS_CREATE,
+        {"decision": "accept", "expected_state": "PENDING"},
+    ),
+    Row("GET", CASE + "/links", MEMBERS_READ),
+    Row(
+        "POST",
+        CASE + "/links/{link_id}/reviews",
+        MEMBERS_CREATE,
+        {"decision": "accept", "revision": 1, "expected_status": "PENDING", "rationale": "seen"},
+    ),
+    Row("GET", CASE + "/assessments", MEMBERS_READ),
+    Row("GET", CASE + "/accounts/{account_id}/profile", MEMBERS_READ),
+    Row("GET", CASE + "/events/{event_id}", MEMBERS_READ),
+    Row("GET", CASE + "/receipts/{receipt_id}/raw", MEMBERS_READ),
+    Row("GET", CASE + "/jobs", MEMBERS_READ),
+    Row("GET", CASE + "/audit", MEMBERS_READ),
+    Row(
+        "POST",
+        CASE + "/remarks",
+        MEMBERS_CREATE,
+        {"target_kind": "case", "target_id": "{case_id}", "body": "Ask about delivery."},
+    ),
+    Row("GET", CASE + "/remarks", MEMBERS_READ),
+    Row("GET", CASE + "/stream", MEMBERS_READ),
     Row("GET", "/v1/connections", ANYONE_READS),
     Row(
         "POST",
@@ -144,7 +186,10 @@ def test_every_endpoint_has_a_row(api_app: FastAPI) -> None:
 
 @pytest.mark.parametrize("actor", ACTORS)
 @pytest.mark.parametrize("row", ROWS, ids=lambda row: f"{row.method} {row.path}")
-def test_access(api: Api, people: People, row: Row, actor: str) -> None:
+def test_access(
+    api: Api, people: People, row: Row, actor: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(stream, "MAX_AGE_S", 0)  # A stream that opens also ends.
     world = add_world(api, people)
     token = people.tokens[actor]
     if row.path.endswith("/logout"):

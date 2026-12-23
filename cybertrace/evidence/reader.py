@@ -81,9 +81,14 @@ class EvidenceReader:
 
     async def raise_alarm(self, case_id: UUID, event_ids: list[UUID]) -> None:
         async with service_transaction(self.case, case_id) as case:
-            for event_id in event_ids:
-                await audit.log(case, case_id, "evidence.mismatch", "event", event_id)
-            await audit.emit(case, case_id, "alert", {"code": "evidence_mismatch"})
+            await record_mismatch(case, case_id, event_ids)
+
+
+async def record_mismatch(case: AsyncConnection, case_id: UUID, event_ids: list[UUID]) -> None:
+    """Stored evidence is not what it was. Record it and tell the dashboard."""
+    for event_id in event_ids:
+        await audit.log(case, case_id, "evidence.mismatch", "event", event_id)
+    await audit.emit(case, case_id, "alert", {"code": "evidence_mismatch"})
 
 
 def compare(

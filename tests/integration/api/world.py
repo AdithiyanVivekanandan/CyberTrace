@@ -1,6 +1,6 @@
 """One tenant with a case, and a logged-in user for every kind of caller."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from uuid import UUID, uuid4
 
 import httpx
@@ -8,6 +8,8 @@ import psycopg
 from pydantic import JsonValue
 
 from tests.integration.api.conftest import PASSWORD_HASH, Api, User
+from tests.integration.evidence import add_event
+from tests.integration.scene import Scene
 
 ACTORS = ["lead", "member", "viewer", "non-member", "supervisor", "disabled", "other-tenant"]
 
@@ -27,6 +29,14 @@ class World:
     engagement_id: UUID
     thread_id: UUID
     dispatch_id: UUID
+    # What the review screens show. Set by add_world.
+    route_id: UUID = field(default_factory=uuid4)
+    event_id: UUID = field(default_factory=uuid4)
+    receipt_id: UUID = field(default_factory=uuid4)
+    proposal_id: UUID = field(default_factory=uuid4)
+    account_id: UUID = field(default_factory=uuid4)
+    observation_id: UUID = field(default_factory=uuid4)
+    link_id: UUID = field(default_factory=uuid4)
 
     def path(self, template: str) -> str:
         return template.format(**{name: str(value) for name, value in vars(self).items()})
@@ -132,7 +142,24 @@ def add_world(api: Api, people: People) -> World:
             " sha256('hi'), 1)",
             (dispatch_id, uuid4(), case_id, thread_id, engagement_id, lead),
         )
-    return World(case_id, participant_id, connection_id, engagement_id, thread_id, dispatch_id)
+    world = World(case_id, participant_id, connection_id, engagement_id, thread_id, dispatch_id)
+    world = replace(world, route_id=route_id)
+    return add_findings(api, scene_of(api, people, world), world)
+
+
+def scene_of(api: Api, people: People, world: World) -> Scene:
+    """The world as the helpers that add events see it."""
+    return Scene(
+        api.database,
+        people.tenant_id,
+        people.users["lead"].user_id,
+        world.case_id,
+        world.participant_id,
+        world.connection_id,
+        world.engagement_id,
+        world.route_id,
+        "thread-w",
+    )
 
 
 def send(
@@ -142,3 +169,75 @@ def send(
     if method == "POST":
         headers["Idempotency-Key"] = key or str(uuid4())
     return api.client.request(method, path, json=body, headers=headers)
+
+
+# The words of the one message in every world, and the reply held for review.
+MESSAGE = "call 98765 43210"
+DRAFT = "Which company is this?"
+
+
+def add_findings(api: Api, scene: Scene, world: World) -> World:
+    """A captured message with its turn, a held reply, a finding, a link and a profile."""
+    world = replace(world, event_id=add_event(scene, MESSAGE))
+    with scene.evidence_db() as evidence:
+        row = evidence.execute(
+            "SELECT first_receipt_id FROM capture.events WHERE event_id = %s", (world.event_id,)
+        ).fetchone()
+        assert row
+        world = replace(world, receipt_id=row[0])
+        # The rows below stand in for the relay, so it must not take this event up again.
+        evidence.execute("DELETE FROM transport.outbox WHERE event_id = %s", (world.event_id,))
+    with api.admin() as admin, admin.transaction():
+        values = vars(world) | {
+            "tenant_id": scene.tenant_id,
+            "text": MESSAGE,
+            "draft": DRAFT,
+            "extraction_id": uuid4(),
+            "other_id": uuid4(),
+        }
+        for statement in FINDINGS:
+            admin.execute(statement.encode(), values)
+    return world
+
+
+FINDINGS = (
+    "INSERT INTO work.inbox (tenant_id, event_id, case_id, thread_id, kind, origin, capture_seq,"
+    " text_sha256) VALUES (%(tenant_id)s, %(event_id)s, %(case_id)s, %(thread_id)s,"
+    " 'message_received', 'simulation', 1, sha256(convert_to(%(text)s, 'UTF8')))",
+    "INSERT INTO chat.accounts (account_id, case_id, provider, connection_id,"
+    " provider_account_ref, kind) VALUES"
+    " (%(account_id)s, %(case_id)s, 'simulated', %(connection_id)s, 'seller', 'participant'),"
+    " (%(other_id)s, %(case_id)s, 'simulated', %(connection_id)s, 'helper', 'participant')",
+    "INSERT INTO chat.turns (turn_id, case_id, thread_id, seq, event_id, event_kind,"
+    " event_revision, text_sha256, direction, origin, author_account_id, captured_at)"
+    " VALUES (gen_random_uuid(), %(case_id)s, %(thread_id)s, 1, %(event_id)s,"
+    " 'message_received', 1, sha256(convert_to(%(text)s, 'UTF8')), 'inbound', 'simulation',"
+    " %(account_id)s, now())",
+    "INSERT INTO chat.proposals (proposal_id, case_id, thread_id, engagement_id, action,"
+    " reason_code, draft_text, draft_sha256, based_on_timeline_version, context_event_ids, epoch,"
+    " status, policy_result, expires_at) VALUES (%(proposal_id)s, %(case_id)s, %(thread_id)s,"
+    " %(engagement_id)s, 'draft', 'ASK_DETAILS', %(draft)s,"
+    " sha256(convert_to(%(draft)s, 'UTF8')), 0, ARRAY[%(event_id)s]::uuid[], 1, 'NEEDS_REVIEW',"
+    " '{\"reasons\": [\"NOT_ALLOWED_AUTO_REPLY\"]}', now() + interval '1 hour')",
+    "INSERT INTO intel.extractions (extraction_id, case_id, event_id, event_revision,"
+    " text_sha256, processor_version, state, observation_count) VALUES (%(extraction_id)s,"
+    " %(case_id)s, %(event_id)s, 1, sha256(convert_to(%(text)s, 'UTF8')), 'test', 'COMPLETE', 1)",
+    "INSERT INTO intel.observations (observation_id, case_id, extraction_id, origin, obs_type,"
+    " raw_value, normalized_value, claim_type, polarity, speaker_role, about_account_id) VALUES"
+    " (%(observation_id)s, %(case_id)s, %(extraction_id)s, 'extracted', 'phone', '98765 43210',"
+    " '+919876543210', 'claimed', 'affirmed', 'participant', %(account_id)s)",
+    "INSERT INTO intel.observation_sources (case_id, observation_id, event_id, text_sha256,"
+    " start_cp, end_cp, excerpt) VALUES (%(case_id)s, %(observation_id)s, %(event_id)s,"
+    " sha256(convert_to(%(text)s, 'UTF8')), 5, 16, '98765 43210')",
+    "INSERT INTO intel.links (link_id, case_id, account_a, account_b, relation_type, basis_type,"
+    " basis_value) VALUES (%(link_id)s, %(case_id)s,"
+    " least(%(account_id)s::uuid, %(other_id)s::uuid),"
+    " greatest(%(account_id)s::uuid, %(other_id)s::uuid), 'shared_contact_claim', 'phone',"
+    " '+919876543210')",
+    "INSERT INTO intel.link_versions (case_id, link_id, revision, rule_version, strength,"
+    " explanation) VALUES (%(case_id)s, %(link_id)s, 1, 'test', 'exact', 'Same number.')",
+    "INSERT INTO intel.link_support (case_id, link_id, revision, observation_id, role) VALUES"
+    " (%(case_id)s, %(link_id)s, 1, %(observation_id)s, 'supports')",
+    "INSERT INTO intel.account_profile_versions (case_id, account_id, version, content) VALUES"
+    " (%(case_id)s, %(account_id)s, 1, '{}')",
+)

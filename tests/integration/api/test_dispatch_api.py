@@ -1,17 +1,14 @@
 """An investigator sends by hand, settles an unclear send, and the agent takes over again."""
 
-from uuid import UUID
-
 import pytest
 from pydantic import JsonValue
 
 from cybertrace.connectors.base import SendResult
 from tests.conftest import PostgresServer
 from tests.integration.api.conftest import Api
-from tests.integration.api.world import People, add_people, add_world, send
+from tests.integration.api.world import People, add_people, add_world, scene_of, send
 from tests.integration.dispatch.harness import FakePlatform, dispatch, forget_sends
 from tests.integration.evidence import add_event, relay_all
-from tests.integration.scene import Scene
 
 
 @pytest.fixture
@@ -28,7 +25,8 @@ class Engagement:
     """The world's engagement, approved and ready to talk in."""
 
     def __init__(self, api: Api, people: People, server: PostgresServer) -> None:
-        self.api, self.world, self.server = api, add_world(api, people), server
+        self.api, self.people, self.server = api, people, server
+        self.world = add_world(api, people)
         self.token = people.tokens["lead"]
         self.case = f"/v1/cases/{self.world.case_id}"
         with api.admin() as admin:
@@ -60,25 +58,7 @@ class Engagement:
         return sorted(item["status"] for item in response.json()["items"])
 
     def participant_says(self, text: str) -> None:
-        route = self.one("SELECT route_id FROM chat.threads WHERE thread_id = %s")
-        assert isinstance(route, UUID)
-        with self.api.admin() as admin:
-            tenant = admin.execute(
-                "SELECT tenant_id FROM control.cases WHERE case_id = %s", (self.world.case_id,)
-            ).fetchone()
-        assert tenant
-        scene = Scene(
-            self.server,
-            tenant[0],
-            UUID(int=0),
-            self.world.case_id,
-            self.world.participant_id,
-            self.world.connection_id,
-            self.world.engagement_id,
-            route,
-            "thread-w",
-        )
-        add_event(scene, text)
+        add_event(scene_of(self.api, self.people, self.world), text)
         relay_all(self.server)
 
     def asked_again(self, because: str) -> object:

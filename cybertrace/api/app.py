@@ -16,8 +16,14 @@ from cybertrace.db.engines import process_pools
 from cybertrace.domains.auth.router import router as auth_router
 from cybertrace.domains.cases.router import router as cases_router
 from cybertrace.domains.connections.router import router as connections_router
+from cybertrace.domains.conversations.router import router as conversations_router
 from cybertrace.domains.dispatch.router import router as dispatch_router
 from cybertrace.domains.engagements.router import router as engagements_router
+from cybertrace.domains.evidence.router import router as evidence_router
+from cybertrace.domains.intelligence.router import router as intelligence_router
+from cybertrace.domains.oversight.router import router as oversight_router
+from cybertrace.domains.stream.router import router as stream_router
+from cybertrace.domains.stream.service import Slots
 
 
 def create_app(settings: ApiSettings, databases: DatabaseSettings) -> FastAPI:
@@ -37,6 +43,7 @@ def create_app(settings: ApiSettings, databases: DatabaseSettings) -> FastAPI:
         lifespan=close_pools_at_the_end,
     )
     app.state.pools = pools
+    app.state.streams = Slots()
     for kind in (AppError, SQLAlchemyError, RequestValidationError, HTTPException):
         app.add_exception_handler(kind, error_response)
     # The last one added is the outermost.
@@ -46,7 +53,7 @@ def create_app(settings: ApiSettings, databases: DatabaseSettings) -> FastAPI:
         allow_origins=settings.allowed_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "Idempotency-Key"],
+        allow_headers=["Content-Type", "Idempotency-Key", "Last-Event-ID"],
         expose_headers=["X-Request-ID"],
     )
     app.add_middleware(RequestMiddleware)
@@ -61,6 +68,11 @@ def create_app(settings: ApiSettings, databases: DatabaseSettings) -> FastAPI:
         engagements_router,
         connections_router,
         dispatch_router,
+        conversations_router,
+        evidence_router,
+        intelligence_router,
+        oversight_router,
+        stream_router,
     )
     for router in routers:
         app.include_router(router, prefix="/v1", responses=errors)

@@ -63,6 +63,10 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-23: A send that must wait (rate limit, message not yet relayed) stays QUEUED with the reason and is looked at again after two seconds.
 - 2026-12-23: Manual replies are refused if they ask for a secret code or money. The other draft checks do not apply to a person.
 - 2026-12-23: After a resume, and after a reconciliation, a new reply is asked for. Nothing is ever resent.
+- 2026-12-23: Step 17 is built before 14 to 16.
+- 2026-12-23: Added beyond the design: `GET /cases/{id}/remarks`, `control.peek_session` (a stream must not extend an idle login) and `capture.receipt_of_event` (nothing else names the receipt of an event).
+- 2026-12-23: A review of a proposal without a draft records the digest of an empty text.
+- 2026-12-23: A live update stream ends after five minutes and each user may hold five. The browser reconnects with `Last-Event-ID`.
 
 Open
 - Reuse the existing FastAPI and Qwen code, or start clean. This kit assumes clean.

@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 13. Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
+Current step: 17 (14 to 16 not started). Steps 02, 03 and 05 are clean. Step 04 waits for re-review after round 2. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ Current step: 13. Steps 02, 03 and 05 are clean. Step 04 waits for re-review aft
 | 11 Connect the extraction agents | Built, not reviewed; stand-in agents | `tests/integration/worker/test_extraction.py`, `tests/unit/test_normalize.py`, `tests/contract/test_team_agents.py` | See below |
 | 12 Conversation agent and safety filter | Built, not reviewed; filter is weak on indirect wording | `tests/unit/test_safety.py`, `tests/integration/worker/test_conversation.py`, `docs/transcripts/` | See below |
 | 13 Dispatcher, pause and takeover (critical) | Built, not reviewed | `tests/integration/dispatch`, `tests/integration/api/test_dispatch_api.py`, `tests/unit/test_only_the_dispatcher_sends.py` | See below |
+| 17 Review APIs and live updates | Built, not reviewed | `tests/integration/api/test_review_api.py`, `test_stream.py`, `test_access.py` | See below |
 
 ## Step 01
 
@@ -281,3 +282,26 @@ Known limits
 - `web_form` and `web_chat` dispatches are not handled until the browser navigator (step 16).
 - One dispatcher sends one message at a time. A slow platform delays the rest; run a second dispatcher.
 - A canceled send may have left an outbound turn from its intent. Readers must check the dispatch status, as `domains/conversations/history.py` does.
+
+## Step 17
+
+Built before steps 14 to 16, because a held reply could not be approved without it. New: threads, turns, proposals and their review, findings with sources and cross-case matches, links and their review, assessments, profiles, one event, raw receipts, jobs, audit trail, remarks and the live update stream.
+
+Tested (real PostgreSQL, the real API process and runtime logins)
+- An approved reply is sent once. A rejected or held one is never sent.
+- A reply that changed, expired or was blocked cannot be decided.
+- Two reviewers at once, for replies, findings and links: one 201, one 409, one review row.
+- IT16: a refused link accept leaves no review row and no change.
+- The stream: 1,000 updates from two writers, read with disconnects at random points, arrive once and in order. Logout and removed membership close it. It does not keep an idle login alive.
+- Every new endpoint is in the access table. A receipt that also holds another case's event is refused.
+- The live updates written during the tests match the contract.
+
+Not tested
+- The real dashboard against these endpoints (Member 4).
+- A profile with assertions: no agent writes one until step 19.
+- Many open streams at once. Each polls the database once a second.
+
+Known limits
+- No edit-and-approve: reject, then send a manual reply.
+- Assessments can be read, not reviewed: there is no table for those reviews.
+- Uploads and sources come with step 15, snapshots and reports with step 19. Remarks on a report too.

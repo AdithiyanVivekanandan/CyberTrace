@@ -24,6 +24,15 @@ def case_engine(request: Request) -> AsyncEngine:
 CaseEngine = Annotated[AsyncEngine, Depends(case_engine)]
 
 
+def evidence_engine(request: Request) -> AsyncEngine:
+    """Its login may only call the two case-checked read functions and name a receipt."""
+    engine: AsyncEngine = request.app.state.pools[Database.EVIDENCE]
+    return engine
+
+
+EvidenceEngine = Annotated[AsyncEngine, Depends(evidence_engine)]
+
+
 def session_token(request: Request) -> str | None:
     return request.cookies.get(SESSION_COOKIE)
 

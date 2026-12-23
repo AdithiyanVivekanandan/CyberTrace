@@ -122,6 +122,91 @@ DISPATCH_BODY: dict[str, JsonValue] = {
     "created_at": NOW,
 }
 
+TEXT = "Sir 😀 indha number ku call pannunga 98765 43210"
+THREAD_BODY: dict[str, JsonValue] = {
+    "engagement_id": ENGAGEMENT,
+    "connection_id": CONNECTION,
+    "environment": "simulated",
+    "timeline_version": 3,
+    "automation_hold": False,
+    "hold_reason": None,
+}
+TURN: JsonValue = {
+    "turn_id": uid(30),
+    "seq": 1,
+    "event_id": EVENT,
+    "event_revision": 1,
+    "direction": "inbound",
+    "origin": "simulation",
+    "text": TEXT,
+    "supersedes_turn_id": None,
+    "captured_at": NOW,
+    "event_kind": "message_received",
+    "dispatch_status": None,
+    "integrity_ok": True,
+}
+PROPOSAL_BODY: dict[str, JsonValue] = {
+    "thread_id": THREAD,
+    "action": "draft",
+    "reason_code": "ASK_DETAILS",
+    "draft_text": "Seri sir, endha company?",
+    "draft_sha256": SHA,
+    "reasons": ["NOT_ALLOWED_AUTO_REPLY"],
+    "created_at": NOW,
+    "epoch": 2,
+    "expires_at": LATER_TIME,
+}
+OBSERVATION_BODY: dict[str, JsonValue] = {
+    "obs_type": "phone",
+    "raw_value": "98765 43210",
+    "normalized_value": "+919876543210",
+    "claim_type": "claimed",
+    "polarity": "affirmed",
+    "speaker_role": "participant",
+    "account_id": ACCOUNT,
+    "environment": "simulated",
+    "origin": "extracted",
+    "supersedes_id": None,
+    "source_deleted_at": None,
+}
+LINK_BODY: dict[str, JsonValue] = {
+    "revision": 1,
+    "account_a": ACCOUNT,
+    "account_b": uid(31),
+    "relation_type": "shared_payment_identifier",
+    "strength": "exact",
+    "explanation": "Both accounts gave the same UPI ID.",
+    "observation_ids": [uid(200)],
+}
+JOB_BODY: dict[str, JsonValue] = {
+    "job_type": "extraction",
+    "attempts": 1,
+    "max_attempts": 5,
+    "last_error_code": None,
+    "created_at": NOW,
+}
+REVIEW: JsonValue = {"review_id": uid(32), "decision": "accept", "at": NOW}
+REPORT: JsonValue = {
+    "report_id": uid(33),
+    "snapshot_id": SNAPSHOT,
+    "version": 1,
+    "kind": "final",
+    "released_at": None,
+}
+SNAPSHOT_STATUS = Literal["BUILDING", "READY", "RELEASED", "STALE"]
+JOB_ACCEPTED: JsonValue = {"job_id": uid(34)}
+SPAN: JsonValue = {
+    "event_id": EVENT,
+    "event_revision": 1,
+    "text_sha256": SHA,
+    "source_kind": "message",
+    "page": None,
+    "start": 36,
+    "end": 47,
+    "excerpt": "98765 43210",
+}
+APPROVAL: JsonValue = {"review_id": uid(32), "decision": "approve", "at": NOW}
+
 BUILT = [
     Example("GET", "/health", 200, {"status": "ok"}),
     Example("GET", "/ready", 200, {"status": "ok"}),
@@ -217,83 +302,6 @@ BUILT = [
         200,
         {"dispatch_id": uid(36), "status": "ACCEPTED", **DISPATCH_BODY},
     ),
-]
-
-TEXT = "Sir 😀 indha number ku call pannunga 98765 43210"
-THREAD_BODY: dict[str, JsonValue] = {
-    "engagement_id": ENGAGEMENT,
-    "connection_id": CONNECTION,
-    "environment": "simulated",
-    "timeline_version": 3,
-    "automation_hold": False,
-    "hold_reason": None,
-}
-TURN: JsonValue = {
-    "turn_id": uid(30),
-    "seq": 1,
-    "event_id": EVENT,
-    "event_revision": 1,
-    "direction": "inbound",
-    "origin": "simulation",
-    "text": TEXT,
-    "supersedes_turn_id": None,
-    "captured_at": NOW,
-}
-PROPOSAL_BODY: dict[str, JsonValue] = {
-    "thread_id": THREAD,
-    "action": "draft",
-    "reason_code": "ASK_DETAILS",
-    "draft_text": "Seri sir, endha company?",
-    "epoch": 2,
-    "expires_at": LATER_TIME,
-}
-OBSERVATION_BODY: dict[str, JsonValue] = {
-    "obs_type": "phone",
-    "raw_value": "98765 43210",
-    "normalized_value": "+919876543210",
-    "claim_type": "claimed",
-    "polarity": "affirmed",
-    "speaker_role": "participant",
-    "account_id": ACCOUNT,
-    "environment": "simulated",
-}
-LINK_BODY: dict[str, JsonValue] = {
-    "revision": 1,
-    "account_a": ACCOUNT,
-    "account_b": uid(31),
-    "relation_type": "shared_payment_identifier",
-    "strength": "exact",
-    "explanation": "Both accounts gave the same UPI ID.",
-}
-JOB_BODY: dict[str, JsonValue] = {
-    "job_type": "extraction",
-    "attempts": 1,
-    "max_attempts": 5,
-    "last_error_code": None,
-    "created_at": NOW,
-}
-REVIEW: JsonValue = {"review_id": uid(32), "decision": "accept", "at": NOW}
-REPORT: JsonValue = {
-    "report_id": uid(33),
-    "snapshot_id": SNAPSHOT,
-    "version": 1,
-    "kind": "final",
-    "released_at": None,
-}
-SNAPSHOT_STATUS = Literal["BUILDING", "READY", "RELEASED", "STALE"]
-JOB_ACCEPTED: JsonValue = {"job_id": uid(34)}
-SPAN: JsonValue = {
-    "event_id": EVENT,
-    "event_revision": 1,
-    "text_sha256": SHA,
-    "source_kind": "message",
-    "page": None,
-    "start": 36,
-    "end": 47,
-    "excerpt": "98765 43210",
-}
-
-LATER = [
     Example(
         "GET",
         "/v1/cases/{case_id}/threads",
@@ -314,7 +322,7 @@ LATER = [
         200,
         page(each(160, names.ProposalStatus, "proposal_id status", **PROPOSAL_BODY)),
     ),
-    Example("POST", "/v1/cases/{case_id}/proposals/{proposal_id}/reviews", 201, REVIEW),
+    Example("POST", "/v1/cases/{case_id}/proposals/{proposal_id}/reviews", 201, APPROVAL),
     Example(
         "GET",
         "/v1/cases/{case_id}/observations",
@@ -356,6 +364,8 @@ LATER = [
                 "assessment_id review_state",
                 category="ecommerce",
                 rationale="Asks for payment before delivery.",
+                account_id=ACCOUNT,
+                observation_ids=[uid(200)],
             )
         ),
     ),
@@ -382,7 +392,15 @@ LATER = [
         "GET",
         "/v1/cases/{case_id}/events/{event_id}",
         200,
-        {"event_id": EVENT, "revision": 1, "text": TEXT, "text_sha256": SHA, "captured_at": NOW},
+        {
+            "event_id": EVENT,
+            "revision": 1,
+            "text": TEXT,
+            "text_sha256": SHA,
+            "captured_at": NOW,
+            "integrity_ok": True,
+            "receipt_id": uid(40),
+        },
     ),
     Example(
         "GET",
@@ -408,6 +426,40 @@ LATER = [
             ]
         ),
     ),
+    Example(
+        "POST",
+        "/v1/cases/{case_id}/remarks",
+        201,
+        {
+            "remark_id": uid(39),
+            "target_kind": "case",
+            "target_id": CASE,
+            "body": "Simulated remark",
+            "is_follow_up": False,
+            "at": NOW,
+            "author_id": USER,
+        },
+    ),
+    Example(
+        "GET",
+        "/v1/cases/{case_id}/remarks",
+        200,
+        page(
+            [
+                {
+                    "remark_id": uid(39),
+                    "target_kind": "case",
+                    "target_id": CASE,
+                    "body": "Simulated remark",
+                    "is_follow_up": False,
+                    "at": NOW,
+                    "author_id": USER,
+                }
+            ]
+        ),
+    ),
+]
+LATER = [
     Example("POST", "/v1/cases/{case_id}/snapshots", 202, JOB_ACCEPTED),
     Example(
         "GET",
@@ -430,19 +482,6 @@ LATER = [
     ),
     Example("POST", "/v1/cases/{case_id}/snapshots/{snapshot_id}/reports", 202, JOB_ACCEPTED),
     Example("POST", "/v1/cases/{case_id}/reports/{report_id}/release", 200, REPORT),
-    Example(
-        "POST",
-        "/v1/cases/{case_id}/remarks",
-        201,
-        {
-            "remark_id": uid(39),
-            "target_kind": "case",
-            "target_id": CASE,
-            "body": "Simulated remark",
-            "is_follow_up": False,
-            "at": NOW,
-        },
-    ),
     Example("POST", "/v1/cases/{case_id}/uploads", 202, JOB_ACCEPTED),
     Example(
         "GET",
