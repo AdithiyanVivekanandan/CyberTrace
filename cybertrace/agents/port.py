@@ -65,6 +65,11 @@ class Agent[Request: BaseModel, Result: BaseModel]:
     priority: Priority
     function: AgentFunction[Request, Result]
 
+    @property
+    def processor(self) -> str:
+        """Who produced a result, as it is stored with the result."""
+        return f"{self.name}:{self.version}"
+
     async def run(self, request: Request, gateway: Completer, rules: CaseRules) -> Checked[Result]:
         """Call the function and check its answer against the contract. Nothing is trusted."""
         model = AgentModel(gateway, rules, self.priority)

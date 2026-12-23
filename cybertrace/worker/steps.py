@@ -9,6 +9,7 @@ from cybertrace.domains.cases.rules import case_rules, environment
 from cybertrace.domains.conversations import history
 from cybertrace.domains.conversations.service import reply
 from cybertrace.domains.intelligence.service import extract
+from cybertrace.domains.sources import service as sources
 from cybertrace.worker.failures import JobFailed
 from cybertrace.worker.graph import Step
 from cybertrace.worker.job import JobRun
@@ -50,7 +51,10 @@ async def answer(tools: Tools, run: JobRun) -> None:
 
 def build_steps(tools: Tools) -> dict[str, Sequence[Step]]:
     extraction: list[Step] = [partial(extract_and_finish, tools)]
-    return {
+    fetching: dict[str, Sequence[Step]] = {}
+    if tools.intake:  # Without intake, these jobs stay on the queue.
+        fetching["source_fetch"] = [partial(sources.fetch, tools.intake)]
+    return fetching | {
         "extraction": extraction,
         "document_extraction": extraction,
         "conversation": [

@@ -206,6 +206,16 @@ SPAN: JsonValue = {
     "excerpt": "98765 43210",
 }
 APPROVAL: JsonValue = {"review_id": uid(32), "decision": "approve", "at": NOW}
+SOURCE: dict[str, JsonValue] = {
+    "source_id": uid(40),
+    "url": "https://shop.example/",
+    "source_ref": None,
+    "scope": "page",
+    "requested_by": USER,
+    "requested_at": NOW,
+    "approved_at": None,
+    "revoked_at": None,
+}
 
 BUILT = [
     Example("GET", "/health", 200, {"status": "ok"}),
@@ -469,6 +479,23 @@ BUILT = [
             ]
         ),
     ),
+    Example(
+        "POST",
+        "/v1/cases/{case_id}/uploads",
+        202,
+        {"event_id": EVENT, "text_event_id": uid(41), "pages": 2, "sha256": SHA},
+    ),
+    Example("GET", "/v1/cases/{case_id}/sources", 200, page([SOURCE])),
+    Example("POST", "/v1/cases/{case_id}/sources", 201, SOURCE),
+    Example(
+        "POST",
+        "/v1/cases/{case_id}/sources/{source_id}/approve",
+        200,
+        {**SOURCE, "approved_at": NOW},
+    ),
+    Example(
+        "POST", "/v1/cases/{case_id}/sources/{source_id}/revoke", 200, {**SOURCE, "revoked_at": NOW}
+    ),
 ]
 LATER = [
     Example("POST", "/v1/cases/{case_id}/snapshots", 202, JOB_ACCEPTED),
@@ -493,22 +520,4 @@ LATER = [
     ),
     Example("POST", "/v1/cases/{case_id}/snapshots/{snapshot_id}/reports", 202, JOB_ACCEPTED),
     Example("POST", "/v1/cases/{case_id}/reports/{report_id}/release", 200, REPORT),
-    Example("POST", "/v1/cases/{case_id}/uploads", 202, JOB_ACCEPTED),
-    Example(
-        "GET",
-        "/v1/cases/{case_id}/sources",
-        200,
-        page(
-            [
-                {
-                    "source_id": uid(40),
-                    "url": "https://shop.example/",
-                    "source_ref": None,
-                    "scope": "page",
-                    "approved_at": None,
-                    "revoked_at": None,
-                }
-            ]
-        ),
-    ),
 ]

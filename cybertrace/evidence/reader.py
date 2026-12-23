@@ -63,6 +63,31 @@ class EvidenceReader:
             raise EvidenceNotFoundError
         return {event_id: stored[event_id].canonical_text for event_id in event_ids}
 
+    async def text_of_upload(self, event_id: UUID) -> UUID | None:
+        """The event that holds the text of an uploaded file. None if it could not be read."""
+        async with self.evidence.begin() as evidence:
+            result = await evidence.execute(
+                text(
+                    "SELECT t.event_id FROM capture.events o JOIN capture.events t"
+                    " ON t.provider = o.provider AND t.connection_id = o.connection_id"
+                    " AND t.kind = o.kind AND t.provider_event_id = o.provider_event_id"
+                    " AND t.revision > o.revision WHERE o.event_id = :event_id"
+                ),
+                {"event_id": event_id},
+            )
+            found: UUID | None = result.scalar_one_or_none()
+            return found
+
+    async def message_ref(self, event_id: UUID) -> str | None:
+        """For a fetched page, the source that it came from."""
+        async with self.evidence.begin() as evidence:
+            result = await evidence.execute(
+                text("SELECT provider_message_ref FROM capture.events WHERE event_id = :event_id"),
+                {"event_id": event_id},
+            )
+            found: str | None = result.scalar_one_or_none()
+            return found
+
     async def deleted_at(self, event_id: UUID) -> datetime | None:
         """When the platform deleted the message of this event, if it did."""
         async with self.evidence.begin() as evidence:

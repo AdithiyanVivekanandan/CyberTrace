@@ -37,6 +37,7 @@ class World:
     account_id: UUID = field(default_factory=uuid4)
     observation_id: UUID = field(default_factory=uuid4)
     link_id: UUID = field(default_factory=uuid4)
+    source_id: UUID = field(default_factory=uuid4)
 
     def path(self, template: str) -> str:
         return template.format(**{name: str(value) for name, value in vars(self).items()})
@@ -143,6 +144,12 @@ def add_world(api: Api, people: People) -> World:
             (dispatch_id, uuid4(), case_id, thread_id, engagement_id, lead),
         )
     world = World(case_id, participant_id, connection_id, engagement_id, thread_id, dispatch_id)
+    with api.admin() as admin:
+        admin.execute(
+            "INSERT INTO control.approved_sources (source_id, case_id, url, scope, requested_by)"
+            " VALUES (%s, %s, 'https://shop.example/', 'page', %s)",
+            (world.source_id, case_id, lead),
+        )
     world = replace(world, route_id=route_id)
     return add_findings(api, scene_of(api, people, world), world)
 

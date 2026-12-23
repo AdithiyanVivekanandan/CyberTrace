@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from cybertrace.core.errors import AppError
+from cybertrace.core.intake import IntakeClient
 from cybertrace.core.paging import PageRequest
 from cybertrace.db.idempotency import Reply, RequestKey
 from cybertrace.db.logins import Database
@@ -31,6 +32,15 @@ def evidence_engine(request: Request) -> AsyncEngine:
 
 
 EvidenceEngine = Annotated[AsyncEngine, Depends(evidence_engine)]
+
+
+def intake_client(request: Request) -> IntakeClient | None:
+    """Nothing if no intake secret is set."""
+    client: IntakeClient | None = request.app.state.intake
+    return client
+
+
+Intake = Annotated[IntakeClient | None, Depends(intake_client)]
 
 
 def session_token(request: Request) -> str | None:

@@ -46,6 +46,14 @@ async def source_event(connection: AsyncConnection, event_id: UUID) -> SourceEve
     return SourceEvent(**result.mappings().one())
 
 
+async def has_arrived(connection: AsyncConnection, event_id: UUID) -> bool:
+    result = await connection.execute(
+        text("SELECT EXISTS (SELECT 1 FROM work.inbox WHERE event_id = :event_id)"),
+        {"event_id": event_id},
+    )
+    return bool(result.scalar_one())
+
+
 async def is_extracted(connection: AsyncConnection, source: SourceEvent, processor: str) -> bool:
     result = await connection.execute(
         text(

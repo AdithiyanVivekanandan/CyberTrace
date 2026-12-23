@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 GATES := lint format types test frozen database database-migrated audit secrets
 .DEFAULT_GOAL := check
-.PHONY: check sync up down migrate logins api mock openapi gateway benchmark capture relay worker dispatcher reconciler evaluate transcripts check-agents fmt $(GATES)
+.PHONY: check sync up down migrate logins api mock openapi gateway benchmark capture intake relay worker dispatcher reconciler evaluate transcripts check-agents fmt $(GATES)
 
 # Runs every gate, four at a time, reports all failures, and fails if any gate failed.
 check:
@@ -67,6 +67,10 @@ openapi: sync
 # Runs the public webhook address for platforms. Without one, use python -m cybertrace.capture.poll.
 capture: sync
 	uv run --no-sync --env-file .env python -m cybertrace.capture
+
+# Takes uploads from the API and fetches approved pages for the worker. Never make it public.
+intake: sync
+	uv run --no-sync --env-file .env python -m cybertrace.capture.intake
 
 # Copies captured events to case_db and starts their jobs. More than one may run.
 relay: sync

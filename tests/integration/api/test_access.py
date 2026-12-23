@@ -138,6 +138,12 @@ ROWS = [
     ),
     Row("GET", CASE + "/remarks", MEMBERS_READ),
     Row("GET", CASE + "/stream", MEMBERS_READ),
+    # This API has no intake secret, so whoever may upload is told that uploads are off.
+    Row("POST", CASE + "/uploads", "503 503 403 403 403 401 403"),
+    Row("GET", CASE + "/sources", MEMBERS_READ),
+    Row("POST", CASE + "/sources", MEMBERS_CREATE, {"url": "https://shop.example/page"}),
+    Row("POST", CASE + "/sources/{source_id}/approve", LEAD_DOES),
+    Row("POST", CASE + "/sources/{source_id}/revoke", MEMBERS_DO),
     Row("GET", "/v1/connections", ANYONE_READS),
     Row("GET", "/v1/connections/{connection_id}", "200 200 200 200 200 401 404"),
     Row(

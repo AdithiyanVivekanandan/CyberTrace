@@ -48,9 +48,24 @@ def split_list(value: object) -> object:
 
 
 Origin = Annotated[str, Field(pattern=r"^https?://[^/\s*,]+$")]
+HttpUrl = Annotated[str, Field(pattern=r"^https?://[^\s?#@]+$")]
 
 
-class ApiSettings(EnvironmentSettings):
+class IntakeAccess(EnvironmentSettings):
+    """Where intake is, and the secret that opens it. Without the secret, nothing uses it."""
+
+    intake_url: HttpUrl = "http://127.0.0.1:8004"
+    intake_secret: SecretStr | None = None
+
+
+class IntakeSettings(IntakeAccess):
+    """Intake listens only where the API and the worker can reach it, never in public."""
+
+    intake_host: str = "127.0.0.1"
+    intake_port: int = Field(default=8004, ge=0, le=65535)
+
+
+class ApiSettings(IntakeAccess):
     """Browsers may only call the API from the allowed origins, written like https://ui.example."""
 
     allowed_origins: Annotated[list[Origin], NoDecode, BeforeValidator(split_list)]
@@ -70,9 +85,6 @@ def local_url(value: str) -> str:
     if not is_local_host(urlsplit(value).hostname or ""):
         raise ValueError("the local model must be on this machine or a private network")
     return value
-
-
-HttpUrl = Annotated[str, Field(pattern=r"^https?://[^\s?#@]+$")]
 
 
 class GatewaySettings(EnvironmentSettings):
@@ -105,7 +117,7 @@ class CaptureSettings(EnvironmentSettings):
     x_api_url: HttpUrl = "https://api.x.com"
 
 
-class WorkerSettings(EnvironmentSettings):
+class WorkerSettings(IntakeAccess):
     gateway_url: Annotated[HttpUrl, AfterValidator(local_url)] = "http://127.0.0.1:8002"
     worker_lease_seconds: int = Field(default=120, ge=2, le=3_600)
     # Agent name to "module:function", as JSON. Agents that are not named keep their stand-ins.

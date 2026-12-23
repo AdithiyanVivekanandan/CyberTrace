@@ -1,4 +1,5 @@
 import logging
+import re
 import time
 from typing import override
 from uuid import uuid4
@@ -12,10 +13,12 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from cybertrace.api.errors import ORIGIN_REFUSED, READING, error_body, error_response
 from cybertrace.core.errors import AppError
+from cybertrace.core.intake import MAX_DOCUMENT_BYTES
 from cybertrace.core.logging import LogEvent
 
 logger = logging.getLogger(__name__)
 MAX_BODY_BYTES = 1_000_000
+UPLOAD_PATH = re.compile(r"/v1/cases/[^/]+/uploads")  # The one place that takes a whole file.
 SECURITY_HEADERS = {
     "Cache-Control": "no-store",
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
@@ -85,6 +88,8 @@ class GuardMiddleware:
             await self.app(scope, receive, send)
             return
         request = Request(scope)
+        upload = request.method == "POST" and UPLOAD_PATH.fullmatch(request.url.path)
+        limit = MAX_DOCUMENT_BYTES if upload else MAX_BODY_BYTES
         answering = False
         received = 0
 
@@ -92,7 +97,7 @@ class GuardMiddleware:
             nonlocal received
             message = await receive()
             received += len(message.get("body", b""))
-            if received > MAX_BODY_BYTES:
+            if received > limit:
                 raise HTTPException(413)  # FastAPI passes on this type only.
             return message
 

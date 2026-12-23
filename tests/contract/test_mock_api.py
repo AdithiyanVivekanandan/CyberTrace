@@ -27,6 +27,8 @@ from cybertrace.domains.engagements.router import router as engagements
 from cybertrace.domains.evidence.router import router as evidence
 from cybertrace.domains.intelligence.router import router as intelligence
 from cybertrace.domains.oversight.router import router as oversight
+from cybertrace.domains.sources.router import router as sources
+from cybertrace.domains.uploads.router import router as uploads
 from cybertrace.mock.examples import BUILT, LATER, Example
 from cybertrace.mock.server import FILES, STREAM_PATH, create_mock
 
@@ -62,6 +64,8 @@ def models() -> dict[tuple[str, str], type[BaseModel] | None]:
         evidence,
         intelligence,
         oversight,
+        uploads,
+        sources,
     ]
     return {
         (method, "/v1" + route.path): route.response_model

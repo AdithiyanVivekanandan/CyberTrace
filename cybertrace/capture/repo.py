@@ -3,12 +3,12 @@
 import hashlib
 import json
 from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
-
-from cybertrace.connectors.base import ParsedEvent
 
 COLLECTOR_VERSION = "capture-1"
 
@@ -27,9 +27,48 @@ class ConnectionInfo:
 
 @dataclass(frozen=True)
 class RouteInfo:
-    route_id: UUID
+    """The case an event belongs to. A document or page has a case but no route."""
+
+    route_id: UUID | None
     case_id: UUID
-    engagement_id: UUID
+    engagement_id: UUID | None
+
+
+class NewEvent(Protocol):
+    """What an event to be stored says. A connector's ParsedEvent is one."""
+
+    @property
+    def kind(self) -> str: ...
+    @property
+    def provider_event_id(self) -> str: ...
+    @property
+    def thread_ref(self) -> str | None: ...
+    @property
+    def message_ref(self) -> str | None: ...
+    @property
+    def text(self) -> str | None: ...
+    @property
+    def provider_time(self) -> datetime | None: ...
+
+
+@dataclass(frozen=True)
+class AddedEvent:
+    """An event about a file or page that someone added to a case."""
+
+    kind: str
+    provider_event_id: str
+    message_ref: str | None
+    text: str | None
+    thread_ref: None = None
+    provider_time: None = None
+
+
+@dataclass(frozen=True)
+class IntakeConnection:
+    connection_id: UUID
+    tenant_id: UUID
+    provider: str
+    environment: str
 
 
 async def find_connection(case: AsyncConnection, connection_id: UUID) -> ConnectionInfo | None:
@@ -81,6 +120,66 @@ async def move_poll_cursor(case: AsyncConnection, connection_id: UUID, cursor: s
     )
 
 
+async def intake_connection(
+    case: AsyncConnection, case_id: UUID, provider: str
+) -> IntakeConnection | None:
+    """The tenant's connection for uploads or pages. None if the case is not open."""
+    result = await case.execute(
+        text(
+            "SELECT connection_id, tenant_id, provider, environment"
+            " FROM control.intake_connection(:case_id, :provider)"
+        ),
+        {"case_id": case_id, "provider": provider},
+    )
+    row = result.mappings().first()
+    return IntakeConnection(**row) if row else None
+
+
+async def approved_source(case: AsyncConnection, source_id: UUID) -> tuple[UUID, str] | None:
+    """The case and address of a source, only while it is approved and not revoked."""
+    result = await case.execute(
+        text("SELECT case_id, url FROM control.approved_source(:source_id)"),
+        {"source_id": source_id},
+    )
+    row = result.first()
+    return (row.case_id, row.url) if row else None
+
+
+async def added_events(
+    evidence: AsyncConnection, source: IntakeConnection, key: str
+) -> dict[int, UUID]:
+    """The stored events of one file or page, by revision."""
+    result = await evidence.execute(
+        text(
+            "SELECT revision, event_id FROM capture.events WHERE provider = :provider"
+            " AND connection_id = :connection_id AND provider_event_id = :key"
+        ),
+        {"provider": source.provider, "connection_id": source.connection_id, "key": key},
+    )
+    return {row.revision: row.event_id for row in result}
+
+
+async def insert_artifact(
+    evidence: AsyncConnection, event_id: UUID, kind: str, receipt_id: UUID, data: bytes
+) -> None:
+    """The file of an event. Its bytes are in the receipt, so they are not stored twice."""
+    await evidence.execute(
+        text(
+            "INSERT INTO capture.artifacts (artifact_id, event_id, kind, state, storage_ref,"
+            " byte_length, sha256) VALUES (:artifact_id, :event_id, :kind, 'complete', :ref,"
+            " :length, :sha256)"
+        ),
+        {
+            "artifact_id": uuid4(),
+            "event_id": event_id,
+            "kind": kind,
+            "ref": f"receipt:{receipt_id}",
+            "length": len(data),
+            "sha256": hashlib.sha256(data).digest(),
+        },
+    )
+
+
 async def lock_thread(evidence: AsyncConnection, connection_id: UUID, thread_ref: str) -> None:
     """Deliveries of one conversation take turns, so a message is stored and numbered once."""
     await evidence.execute(
@@ -91,10 +190,11 @@ async def lock_thread(evidence: AsyncConnection, connection_id: UUID, thread_ref
 
 async def insert_receipt(
     evidence: AsyncConnection,
-    source: ConnectionInfo,
+    source: ConnectionInfo | IntakeConnection,
     auth_method: str,
     raw: bytes,
     wrapper: bytes | None,
+    media_type: str = "application/json",
 ) -> UUID:
     """Store the exact bytes, or a projection together with the digest of its wrapper."""
     receipt_id = uuid4()
@@ -104,7 +204,7 @@ async def insert_receipt(
             " environment, auth_method, media_type, evidence_form, raw_bytes, wrapper_sha256,"
             " byte_length, sha256, collector_version)"
             " VALUES (:receipt_id, :tenant_id, :connection_id, :provider, :environment,"
-            " :auth_method, 'application/json', :form, :raw, :wrapper_sha256, :length, :sha256,"
+            " :auth_method, :media_type, :form, :raw, :wrapper_sha256, :length, :sha256,"
             " :collector)"
         ),
         {
@@ -114,6 +214,7 @@ async def insert_receipt(
             "provider": source.provider,
             "environment": source.environment,
             "auth_method": auth_method,
+            "media_type": media_type,
             "form": "original" if wrapper is None else "filtered_projection",
             "raw": raw,
             "wrapper_sha256": None if wrapper is None else hashlib.sha256(wrapper).digest(),
@@ -158,7 +259,7 @@ async def insert_rejection(
 
 
 async def find_event(
-    evidence: AsyncConnection, source: ConnectionInfo, event: ParsedEvent
+    evidence: AsyncConnection, source: ConnectionInfo, event: NewEvent
 ) -> UUID | None:
     """The stored event with this provider key, whatever number its revision got."""
     result = await evidence.execute(
@@ -177,7 +278,7 @@ async def find_event(
 
 
 async def next_revision(
-    evidence: AsyncConnection, source: ConnectionInfo, event: ParsedEvent
+    evidence: AsyncConnection, source: ConnectionInfo | IntakeConnection, event: NewEvent
 ) -> int:
     """A message or a status is revision 1. Each edit or deletion is one higher, even if late."""
     if event.kind in ("message_received", "delivery_status", "outbound_intent", "outbound_result"):
@@ -199,15 +300,16 @@ async def next_revision(
 
 async def insert_event(
     evidence: AsyncConnection,
-    source: ConnectionInfo,
+    source: ConnectionInfo | IntakeConnection,
     receipt_id: UUID,
     path: str,
     body: bytes,
-    event: ParsedEvent,
+    event: NewEvent,
     route: RouteInfo,
     decoder_version: str,
     direction: str = "inbound",
     origin: str | None = None,
+    revision: int | None = None,
 ) -> UUID:
     event_id = uuid4()
     inbound_origin = "simulation" if source.environment == "simulated" else "participant"
@@ -232,7 +334,7 @@ async def insert_event(
             "connection_id": source.connection_id,
             "kind": event.kind,
             "key": event.provider_event_id,
-            "revision": await next_revision(evidence, source, event),
+            "revision": revision or await next_revision(evidence, source, event),
             "thread_ref": event.thread_ref,
             "message_ref": event.message_ref,
             "direction": direction,
@@ -263,7 +365,7 @@ async def insert_outbox(evidence: AsyncConnection, event_id: UUID) -> None:
 
 async def insert_delivery(
     evidence: AsyncConnection,
-    source: ConnectionInfo,
+    source: ConnectionInfo | IntakeConnection,
     receipt_id: UUID,
     path: str,
     body: bytes,

@@ -4,6 +4,8 @@ from datetime import timedelta
 
 from cybertrace.agents.team import build_team
 from cybertrace.core.config import DatabaseSettings, WorkerSettings
+from cybertrace.core.http import create_http_client
+from cybertrace.core.intake import IntakeClient
 from cybertrace.db.logins import Database
 from cybertrace.evidence.reader import EvidenceReader
 from cybertrace.gateway.client import GatewayClient
@@ -25,8 +27,10 @@ def prepare(databases: DatabaseSettings) -> Serve:
         async with (
             open_checkpointer(databases) as checkpointer,
             GatewayClient(str(settings.gateway_url)) as model,
+            create_http_client() as http,
         ):
-            tools = Tools(EvidenceReader(engines), team, model)
+            intake = IntakeClient.configured(http, settings)
+            tools = Tools(EvidenceReader(engines), team, model, intake)
             lease = timedelta(seconds=settings.worker_lease_seconds)
             worker = Worker(engines[Database.CASE], build_steps(tools), checkpointer, lease)
 
