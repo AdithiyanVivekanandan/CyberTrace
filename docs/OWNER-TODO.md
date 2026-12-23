@@ -10,6 +10,10 @@ Telegram and one more platform have to work with consenting participants. All co
 - **Meta's 30-second rule.** Messenger's policy expects a bot to answer within 30 seconds, and every draft now waits for a person. Decide before the demo.
 - **Record the screen** on the day the first round trip works.
 
+## Step 15: uploads and approved pages
+- **Set `CYBERTRACE_INTAKE_SECRET`** to a long random value and run `make intake` next to the API and the worker. Never expose port 8004.
+- **Hand checks:** upload a normal PDF, a renamed image and a 200 MB file. Approve one real public page and compare what was stored.
+
 ## Open from earlier steps
 - **Telegram round trip (steps 08, 13). NOT LIVE.** Create a bot, put its token in `secrets/`, run `python -m cybertrace.admin check-connection`, send one message from a consenting participant and compare its stored digest.
 - **Phone test (step 13).** Pause, takeover, manual reply, resume, consent withdrawal, then read the audit trail.

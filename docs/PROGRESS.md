@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 15 next. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Step 14 is not reviewed. Update this file at the end of every step.
+Current step: 16 next. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Steps 14 and 15 are not reviewed. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -19,6 +19,7 @@ Current step: 15 next. Step 17 was built before 14. Reviews: 02 to 13 and 17 hav
 | 12 Conversation agent and safety filter | Built, not reviewed; filter is weak on indirect wording | `tests/unit/test_safety.py`, `tests/integration/worker/test_conversation.py`, `docs/transcripts/` | See below |
 | 13 Dispatcher, pause and takeover (critical) | Built, not reviewed | `tests/integration/dispatch`, `tests/integration/api/test_dispatch_api.py`, `tests/unit/test_only_the_dispatcher_sends.py` | See below |
 | 14 Second platform and other connectors | Built with fixtures, not reviewed. **NOT LIVE** | `tests/unit/test_connector_suite.py`, `tests/integration/capture/test_platforms.py` | No platform account |
+| 15 Uploads and approved sources (critical) | Built, not reviewed | `tests/integration/intake`, `tests/unit/test_parsing.py`, `tests/unit/test_fetch.py` | Owner hand checks not done |
 | 17 Review APIs and live updates | Built, self-reviewed, findings fixed | `tests/integration/api/test_review_api.py`, `test_stream.py`, `test_access.py` | See below |
 
 ## Step 01
@@ -329,3 +330,21 @@ Not tested
 - Any real platform. The Instagram and X message shapes were not read as samples (`docs/connectors/`).
 - Delivery status on Messenger, Instagram and X: not used.
 - A status for a dispatch whose outcome is UNKNOWN does not resolve it; an investigator does.
+
+## Step 15
+
+Uploaded PDFs and approved web pages become evidence with a digest before anything parses them. Intake is a second capture process (`make intake`) with its own secret, on 127.0.0.1.
+
+Tested
+- An uploaded PDF gives findings that name the page and the exact span. The file is revision 1 and its text revision 2 of the same event.
+- Refused: a renamed image, an encrypted or broken file, a compressed bomb, too many pages, too much text, a slow parse, a file over 20 MB, a repeat of the same file (stored once).
+- No file name is taken or kept. Only a lead or member of an open case may upload.
+- The fetcher refuses private, loopback, link-local, metadata, multicast and embedded IPv4 addresses, also after a redirect and when a name changes its answer.
+- A source revoked while its job waits is not fetched; revoked after the fetch, its page reaches no agent. Simulation cases are stored as `simulated`.
+
+Not tested
+- A real web site on the internet, and HTTPS certificate checking against a pinned address.
+- A scanned PDF gives no text: there is no OCR.
+- The 200 MB upload and the other hand checks in `docs/OWNER-TODO.md`.
+- A process that dies between storing an original and reading it leaves a receipt that no case can see. Uploading again works.
+- One test run of 45 failed once in `tests/integration/intake`; the cause was not found. It has not recurred since the test's HTTP client stopped keeping connections.

@@ -75,6 +75,13 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-23: The reply window is 24 hours for the three Meta platforms, also where Meta would allow longer.
 - 2026-12-23: A delivery of up to 3 MB is accepted, which is what WhatsApp documents. It was 1 MB.
 - 2026-12-23: X receives by webhook only. A polled X connection would never have received anything.
+- 2026-12-23: Intake is a process of its own with its own secret. The API streams an upload to it; the worker sends it only a source ID, and it reads the address from case_db.
+- 2026-12-23: The file is stored as receipt, then read, then stored as two revisions of one event: the file (`investigator`) and its text (`system`). The job of the upload reads the text revision, so the routing table is unchanged.
+- 2026-12-23: In a simulation case, uploads and pages use a simulated connection, because evidence from such a case must be labelled `simulated`.
+- 2026-12-23: Uploads are PDF only, up to 20 MB and 500 pages, and need no `Idempotency-Key`: the same file in a case is stored once.
+- 2026-12-23: Only single pages are fetched (`page` scope), on ports 80 and 443, and only HTML or plain text. Nothing crawls a site.
+- 2026-12-23: PDF text is read with `pypdf`, in a child process with no environment and limits on memory, time and output.
+- 2026-12-23: Disconnecting the uploads or pages connection does not turn intake off. Removing the intake secret does.
 
 Open
 - Reuse the existing FastAPI and Qwen code, or start clean. This kit assumes clean.
