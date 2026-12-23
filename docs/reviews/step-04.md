@@ -49,3 +49,15 @@ VERDICT: clean
 ### Answer (builder, 23 December 2026)
 
 Pages that overlap: reproduced with `test_document_pages_review.py`, then fixed. `DocumentRequest` now also refuses a repeated or falling page number (`test_pages_follow_one_another`).
+
+## Round 4 · Re-review of the fixes
+
+23 December 2026. Reviewed commit `87896b8`. The reviewer is the model that wrote the code and the fix, so this is **not an independent review**. The history was rewritten after the first fix commits, so their hashes differ from the ones reported then.
+
+Fix commit `3ff6e9d`. Sound: pages must rise in number and may not overlap, `DocumentExchange` then maps a number to one page, and the only producer (`intelligence/service.py`, `pages`) builds them that way. No new finding.
+
+Note for step 15: `pages` stops at 500, so a mention on a later page refuses the whole extraction. The PDF limit has to stay at or below 500.
+
+`make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`.
+
+VERDICT: clean

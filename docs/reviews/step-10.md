@@ -11,3 +11,13 @@ A database restart during an active job is outside the recorded scenarios.
 `.venv/bin/pytest -q -n 4 tests/integration/worker/test_worker.py` ended with `14 passed in 14.38s`. The fresh-clone `make check` ended with `1041 passed in 65.91s` and `make check: all gates passed` before adding the acceptance regressions.
 
 VERDICT: clean
+
+## Round 2 · Re-review of the fixes
+
+23 December 2026. Reviewed commit `87896b8`. The reviewer is the model that wrote the code and the fix, so this is **not an independent review**. The history was rewritten after the first fix commits, so their hashes differ from the ones reported then.
+
+**P2 — No test starts the real worker process.** `tests/integration/worker/test_worker.py:277` and `:300` run `tests.integration.worker.steps`. The entry point in `cybertrace/worker/__main__.py` could fail to start and every test would pass. Smallest fix: one test that runs `python -m cybertrace.worker` until a job completes. Test: `tests/integration/worker/test_review_step10.py` (it passes; the code is sound, the proof was missing).
+
+`make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`.
+
+VERDICT: clean

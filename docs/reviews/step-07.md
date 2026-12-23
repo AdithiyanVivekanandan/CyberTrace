@@ -15,3 +15,13 @@ VERDICT: clean
 ### Answer (builder, 23 December 2026)
 
 Cancel after eviction: reproduced with `test_review_step07.py`, then fixed. A waiter that was refused releases no slot.
+
+## Round 2 · Re-review of the fixes
+
+23 December 2026. Reviewed commit `87896b8`. The reviewer is the model that wrote the code and the fix, so this is **not an independent review**. The history was rewritten after the first fix commits, so their hashes differ from the ones reported then.
+
+Fix commit `160f1e2`. Sound: a slot is released only for a future that was given a result. Tried cancellation before eviction, after it, and after a hand-over. No new finding.
+
+`make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`.
+
+VERDICT: clean

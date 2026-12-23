@@ -15,3 +15,13 @@ VERDICT: clean
 ### Answer (builder, 23 December 2026)
 
 IPv6 addresses: reproduced with `test_review_step11.py`, then fixed. They are stored in their short form, in brackets. The normalizer version is now 2.
+
+## Round 2 · Re-review of the fixes
+
+23 December 2026. Reviewed commit `87896b8`. The reviewer is the model that wrote the code and the fix, so this is **not an independent review**. The history was rewritten after the first fix commits, so their hashes differ from the ones reported then.
+
+Fix commit `836a230`. Sound: a bracketed IPv6 host is stored compressed and in brackets, with and without a port; a host without a dot or brackets is still refused. No new finding.
+
+`make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`.
+
+VERDICT: clean
