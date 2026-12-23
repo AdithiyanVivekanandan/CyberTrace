@@ -11,5 +11,7 @@ __pycache__/
 htmlcov/
 data/
 backups/
-.claude/settings.local.json
+.claude/
+.codex/
+.github/
 CLAUDE.local.md
