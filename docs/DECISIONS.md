@@ -15,7 +15,7 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-23: Capture may read `provider_message_ref` (`evidence_0003`), because it numbers the edits of a message. A Telegram edit is a new event of kind `message_edited`, with the revision after the highest one stored.
 - 2026-12-23: Only private Telegram chats are in scope. A group holds people who gave no consent.
 - 2026-12-23: A verified delivery that cannot be read gets 200 and a `malformed` rejection, because sending the same bytes again cannot help. A database failure gets 503, so the platform sends it again.
-- 2026-12-23: Provider secrets are files named `<secret_ref>_token` and `<secret_ref>_webhook` in `CYBERTRACE_SECRETS_DIR`. The database holds only the name.
+- 2026-12-23: Provider secrets are files named `<secret_ref>_token`, `<secret_ref>_webhook` and, for Meta, `<secret_ref>_verify` in `CYBERTRACE_SECRETS_DIR`. The database holds only the name.
 - 2026-12-23: `check-connection` proves the secret and the account, and sets CONNECTED. It never sets `verified_live_at`; only a round trip does.
 - 2026-12-23: The model gateway is one shared process (`python -m cybertrace.gateway`), because workers run as several processes and the limit must hold for all of them.
 - 2026-12-23: Low-priority calls gain one priority level for every 30 seconds of waiting. A full queue drops the least urgent waiting call to make room for a reply; the job behind it retries.
@@ -70,6 +70,11 @@ Newest first. One entry per decision: date, choice, reason, how to reverse it.
 - 2026-12-23: Automatic sending is off until an independent set of hostile drafts passes. A constant, not a setting, so that turning it on is a reviewed change.
 - 2026-12-23: Once on, a reply goes out by itself only with both `auto_reply` and `ask_questions`, because punctuation does not show what is a question.
 - 2026-12-23: Document pages are listed in order, with rising numbers and no overlap.
+- 2026-12-23: `verified_live_at` is set only by the operator's `verify-live`, never by receiving or sending alone.
+- 2026-12-23: A delivery status is kept in the event's provider key (`<message id>:<status>`); the events table has no column for it. A status that arrives during a send waits in the relay's outbox.
+- 2026-12-23: The reply window is 24 hours for the three Meta platforms, also where Meta would allow longer.
+- 2026-12-23: A delivery of up to 3 MB is accepted, which is what WhatsApp documents. It was 1 MB.
+- 2026-12-23: X receives by webhook only. A polled X connection would never have received anything.
 
 Open
 - Reuse the existing FastAPI and Qwen code, or start clean. This kit assumes clean.

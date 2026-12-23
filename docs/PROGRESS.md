@@ -1,6 +1,6 @@
 # Progress
 
-Current step: 14 next. Step 17 was built before it. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Update this file at the end of every step.
+Current step: 15 next. Step 17 was built before 14. Reviews: 02 to 13 and 17 have no open P0 or P1; 12, 13 and 17 were last checked by their own author. Step 14 is not reviewed. Update this file at the end of every step.
 
 | Step | State | Tests that prove it | Known gaps |
 | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ Current step: 14 next. Step 17 was built before it. Reviews: 02 to 13 and 17 hav
 | 11 Connect the extraction agents | Built, not reviewed; stand-in agents | `tests/integration/worker/test_extraction.py`, `tests/unit/test_normalize.py`, `tests/contract/test_team_agents.py` | See below |
 | 12 Conversation agent and safety filter | Built, not reviewed; filter is weak on indirect wording | `tests/unit/test_safety.py`, `tests/integration/worker/test_conversation.py`, `docs/transcripts/` | See below |
 | 13 Dispatcher, pause and takeover (critical) | Built, not reviewed | `tests/integration/dispatch`, `tests/integration/api/test_dispatch_api.py`, `tests/unit/test_only_the_dispatcher_sends.py` | See below |
+| 14 Second platform and other connectors | Built with fixtures, not reviewed. **NOT LIVE** | `tests/unit/test_connector_suite.py`, `tests/integration/capture/test_platforms.py` | No platform account |
 | 17 Review APIs and live updates | Built, self-reviewed, findings fixed | `tests/integration/api/test_review_api.py`, `test_stream.py`, `test_access.py` | See below |
 
 ## Step 01
@@ -313,3 +314,18 @@ Known limits
 Six reported defects fixed, each reproduced first with the reviewer's tests. Step 10's was fixed already in step 11. Answers are in `docs/reviews/`.
 
 **Automatic sending is off** (`AUTO_SEND` in `domains/conversations/policy.py`). Every agent reply waits for a person, and the dispatcher checks this again before it sends. The organizer asks for autonomous replies within approved limits, so this is **not met** while it is off. To turn it on: an independent set of hostile drafts must pass, then change the constant. An engagement then needs both `auto_reply` and `ask_questions`.
+
+## Step 14
+
+WhatsApp, Messenger, Instagram and X connectors. None has spoken to its platform: there are no accounts. IT11 is not met. See `docs/connectors/` and `docs/OWNER-TODO.md`.
+
+Tested, with stand-ins for every platform
+- The same checks on all connectors: signatures, one message to one event, unreadable bodies, send outcomes, no token, the account check.
+- One delivery with several threads and another number: each routed alone, and nothing out of scope is stored.
+- A reply to WhatsApp, statuses out of order, a status that arrives before the send returns, and a closed reply window.
+- Challenges are answered only with the right secret. Fixtures cannot set `verified_live_at`.
+
+Not tested
+- Any real platform. The Instagram and X message shapes were not read as samples (`docs/connectors/`).
+- Delivery status on Messenger, Instagram and X: not used.
+- A status for a dispatch whose outcome is UNKNOWN does not resolve it; an investigator does.
