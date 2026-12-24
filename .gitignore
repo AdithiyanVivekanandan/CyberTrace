@@ -14,3 +14,10 @@ backups/
 .claude/
 .codex/
 CLAUDE.local.md
+docs/
+prompts/
+AGENTS.md
+CLAUDE.md
+code_review.md
+START-HERE.md
+handover.md
