@@ -20,4 +20,6 @@ for database in evidence_db case_db; do
 done
 # A message that was waiting at backup time may have been sent since. Never send it twice.
 psql -d case_db -c "UPDATE chat.dispatches SET status = 'CANCELED' WHERE status = 'QUEUED'"
+# The same for a reply that was allowed and not yet queued. A person can ask for a new one.
+psql -d case_db -c "UPDATE chat.proposals SET status = 'STALE' WHERE status = 'ALLOWED'"
 echo "Restored. Verify the evidence before starting any process."

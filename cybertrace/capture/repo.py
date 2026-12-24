@@ -159,6 +159,14 @@ async def added_events(
     return {row.revision: row.event_id for row in result}
 
 
+async def has_receipt(evidence: AsyncConnection, receipt_id: UUID) -> bool:
+    result = await evidence.execute(
+        text("SELECT receipt_id FROM capture.receipts WHERE receipt_id = :receipt_id"),
+        {"receipt_id": receipt_id},
+    )
+    return result.first() is not None
+
+
 async def insert_artifact(
     evidence: AsyncConnection,
     event_id: UUID,
@@ -200,9 +208,10 @@ async def insert_receipt(
     raw: bytes,
     wrapper: bytes | None,
     media_type: str = "application/json",
+    receipt_id: UUID | None = None,
 ) -> UUID:
     """Store the exact bytes, or a projection together with the digest of its wrapper."""
-    receipt_id = uuid4()
+    receipt_id = receipt_id or uuid4()
     await evidence.execute(
         text(
             "INSERT INTO capture.receipts (receipt_id, tenant_id, connection_id, provider,"

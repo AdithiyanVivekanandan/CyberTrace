@@ -20,7 +20,8 @@ MAX_OBSERVATIONS = 40
 SYSTEM = """You chat with one person on behalf of an investigator, in an authorised test.
 Choose the next step:
 - "draft": write one short reply that reacts to what the person just said and moves toward the goal.
-- "wait": nothing should be sent now.
+- "wait": only if the person asks for time, or said nothing that calls for an answer. A question, or
+  a new detail such as a name, app, job or where money goes, calls for "draft".
 - "escalate": a human must take over, for example on threats, self-harm, a minor, or distress.
 - "propose_close": the goal is reached, or the person refuses or asks you to stop.
 

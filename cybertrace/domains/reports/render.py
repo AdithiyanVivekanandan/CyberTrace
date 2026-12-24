@@ -32,6 +32,8 @@ FONTS = Path(__file__).parent / "fonts"
 FONT_NAMES = ["NotoSans", "NotoSansTamil", "NotoSansDevanagari"]  # The first is the main one.
 PDF_CHUNK = 600
 UNREVIEWED = "AI, unreviewed"
+# Tables whose first column is the ID of a piece of evidence: citations of it link there.
+ENTRIES = ("Messages (original records)", "Extracted identifiers", "Associated accounts")
 
 
 @dataclass(frozen=True)
@@ -315,14 +317,32 @@ def pdf_rows(part: Table) -> Iterable[list[str]]:
     """A row cannot be taller than a page, so a long value goes on in further rows."""
     yield part.headers
     for row in part.rows:
-        longest = max(len(value) for value in row)
-        for start in range(0, max(longest, 1), PDF_CHUNK):
-            yield [value[start : start + PDF_CHUNK] for value in row]
+        pieces = [
+            value.split(", ")  # One cited ID to a cell, so each has its own link.
+            if header.startswith("Evidence (") and header.endswith("s)")
+            else [value[at : at + PDF_CHUNK] for at in range(0, len(value), PDF_CHUNK)]
+            for header, value in zip(part.headers, row, strict=True)
+        ]
+        for line in range(max(1, *map(len, pieces))):
+            yield [column[line] if line < len(column) else "" for column in pieces]
+
+
+class LinkedPdf(FPDF):
+    """An internal link gets its target where the cited entry is drawn."""
+
+    anchors: dict[str, int]
+
+    # Any: the arguments are passed through to fpdf untouched.
+    def multi_cell(self, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+        target = self.anchors.get(kwargs.get("text", ""))
+        if target and not kwargs.get("link"):
+            self.set_link(target, y=self.y, page=self.page)
+        return super().multi_cell(*args, **kwargs)
 
 
 def as_pdf(document: Document) -> bytes:
     """Cell text is drawn as it is: no markup in it is read."""
-    pdf = FPDF(orientation="L", unit="pt", format="A4")
+    pdf = LinkedPdf(orientation="L", unit="pt", format="A4")
     pdf.set_creation_date(datetime(2000, 1, 1, tzinfo=UTC))
     pdf.set_margins(24, 24)
     for name in FONT_NAMES:
@@ -330,7 +350,11 @@ def as_pdf(document: Document) -> bytes:
     pdf.set_fallback_fonts(FONT_NAMES[1:])
     pdf.set_text_shaping(True)
     pdf.add_page()
-    for part in tables(document):
+    parts = tables(document)
+    pdf.anchors = {
+        row[0]: pdf.add_link() for part in parts if part.title in ENTRIES for row in part.rows
+    }
+    for part in parts:
         pdf.set_font(FONT_NAMES[0], size=11)
         pdf.multi_cell(0, 18, part.title, new_x="LMARGIN", new_y="NEXT")
         pdf.set_font(FONT_NAMES[0], size=6.5)
@@ -341,7 +365,9 @@ def as_pdf(document: Document) -> bytes:
         with pdf.table(line_height=9, text_align="LEFT", padding=2, headings_style=heading) as grid:
             for row in pdf_rows(part):
                 cells = grid.row()
-                for value in row:
-                    cells.cell("".join(c for c in value if c in "\t\n" or ord(c) >= 32))
+                for column, value in enumerate(row):
+                    shown = "".join(c for c in value if c in "\t\n" or ord(c) >= 32)
+                    entry = column == 0 and part.title in ENTRIES
+                    cells.cell(shown, link=None if entry else pdf.anchors.get(shown))
         pdf.ln(8)
     return bytes(pdf.output())

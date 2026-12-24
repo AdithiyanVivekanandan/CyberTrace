@@ -99,11 +99,12 @@ def from_agent(
     """Member 4's relations that the rules of evidence allow. The others are dropped."""
     links = []
     for relation in relations:
-        cited = frozenset(relation.observation_ids) & standing
+        cited = frozenset(relation.observation_ids)
         a, b = sorted((relation.account_a, relation.account_b))
         kind = relation.relation_type
         if (
-            not cited
+            # A finding rejected while the agent worked takes the whole relation with it.
+            not cited <= standing
             or (a == b and kind != "contradiction")
             or (kind in CLAIMS and not cited <= eligible)
         ):

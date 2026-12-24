@@ -62,7 +62,7 @@ async def insert_snapshot(
     document: Document,
     inputs: list[Document],
 ) -> None:
-    """The snapshot, what it covers and its frozen content. Then it is READY, for good."""
+    """The snapshot, what it covers and its frozen content. `seal_snapshot` finishes it."""
     values = {"case_id": case_id, "id": snapshot_id}
     await connection.execute(
         text(
@@ -82,9 +82,9 @@ async def insert_snapshot(
         text(
             "INSERT INTO reports.snapshot_inputs (case_id, snapshot_id, event_id, text_sha256,"
             " in_case_db, extraction_state, extraction_id)"
-            " SELECT :case_id, :id, i.event_id, decode(i.sha256, 'hex'), true, i.state,"
-            " i.extraction_id FROM jsonb_to_recordset(CAST(:inputs AS jsonb))"
-            " AS i(event_id uuid, sha256 text, state text, extraction_id uuid)"
+            " SELECT :case_id, :id, i.event_id, decode(i.sha256, 'hex'), i.in_case_db, i.state,"
+            " i.extraction_id FROM jsonb_to_recordset(CAST(:inputs AS jsonb)) AS i(event_id uuid,"
+            " sha256 text, state text, extraction_id uuid, in_case_db boolean)"
         ),
         values | {"inputs": json.dumps(inputs)},
     )
@@ -107,6 +107,23 @@ async def insert_snapshot(
         ),
         values | {"document": json.dumps(document)},
     )
+
+
+async def seal_snapshot(
+    connection: AsyncConnection, case_id: UUID, snapshot_id: UUID, profiles: list[Document]
+) -> None:
+    """Pin the profiling runs and profile versions it used. Then it is READY, for good."""
+    values = {"case_id": case_id, "id": snapshot_id}
+    await connection.execute(
+        text(
+            "INSERT INTO reports.snapshot_items (case_id, snapshot_id, item_kind, item_id,"
+            " item_revision)"
+            " SELECT :case_id, :id, p.kind, p.id, p.revision"
+            " FROM jsonb_to_recordset(CAST(:profiles AS jsonb))"
+            " AS p(kind text, id uuid, revision int)"
+        ),
+        values | {"profiles": json.dumps(profiles)},
+    )
     await connection.execute(
         text("UPDATE reports.snapshots SET status = 'READY' WHERE snapshot_id = :id"), values
     )
@@ -119,7 +136,7 @@ async def insert_assessment(
     run_id: UUID,
     snapshot_id: UUID,
     content: str,
-) -> None:
+) -> int:
     """The agent's category and the profile, both waiting for a person."""
     values = {
         "id": uuid4(),
@@ -146,15 +163,18 @@ async def insert_assessment(
         ),
         values,
     )
-    await connection.execute(
+    result = await connection.execute(
         text(
             "INSERT INTO intel.account_profile_versions (case_id, account_id, version,"
             " snapshot_id, content, run_id) SELECT :case_id, :account_id,"
             " coalesce(max(version), 0) + 1, :snapshot_id, CAST(:content AS jsonb), :run_id"
             " FROM intel.account_profile_versions WHERE account_id = :account_id"
+            " RETURNING version"
         ),
         values,
     )
+    version: int = result.scalar_one()
+    return version
 
 
 async def document(connection: AsyncConnection, case_id: UUID, snapshot_id: UUID) -> Document:

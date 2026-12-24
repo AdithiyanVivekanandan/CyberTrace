@@ -109,9 +109,23 @@ async def release(caller: Caller, case_id: UUID, report_id: UUID, key: RequestKe
         return await run_once(connection, caller.me.user_id, "report.release", key, work)
 
 
-def inputs_of(found: Document) -> list[Document]:
-    """Every event of the case, and whether it has been read for findings."""
-    inputs = []
+def inputs_of(found: Document, captured: list[tuple[UUID, str | None]]) -> list[Document]:
+    """Every captured event of the case, whether it reached the case and was read for findings.
+
+    One that the relay has not copied yet makes the snapshot incomplete.
+    """
+    copied = {UUID(message["event_id"]) for message in found["messages"]}
+    inputs: list[Document] = [
+        {
+            "event_id": str(event_id),
+            "sha256": sha256,
+            "extraction_id": None,
+            "state": "PENDING",
+            "in_case_db": False,
+        }
+        for event_id, sha256 in captured
+        if event_id not in copied
+    ]
     for message in found["messages"]:
         state = "NOT_APPLICABLE"
         if message["extraction_id"]:
@@ -119,7 +133,7 @@ def inputs_of(found: Document) -> list[Document]:
         elif message["sha256"] and message["routed"] != "none":
             state = "PENDING"
         kept = {key: message[key] for key in ("event_id", "sha256", "extraction_id")}
-        inputs.append(kept | {"state": state})
+        inputs.append(kept | {"state": state, "in_case_db": True})
     return inputs
 
 
@@ -154,6 +168,8 @@ def profile_request(
 async def take_snapshot(tools: Tools, run: JobRun) -> None:
     """Freeze the case, have each account profiled from the frozen content, store both."""
     snapshot_id = run.job.job_id
+    # Read first: whatever is captured after this is later than the snapshot.
+    captured = await tools.reader.events_of(run.case_id)
     async with run.read() as connection:
         found = await document.read(connection, run.case_id)
         rules = await case_rules(connection, run.case_id)
@@ -181,13 +197,14 @@ async def take_snapshot(tools: Tools, run: JobRun) -> None:
         runs.append(answer)
         profiles.append({"account_id": account_id} | answer.result.model_dump(mode="json"))
     found["profiles"] = profiles
-    inputs = inputs_of(found)
+    inputs = inputs_of(found, captured)
     found["coverage_complete"] = all(item["state"] != "PENDING" for item in inputs)
     async with run.commit() as connection:
         user_id = UUID(str(run.job.payload["user_id"]))
         await repo.insert_snapshot(connection, run.case_id, snapshot_id, user_id, found, inputs)
+        pinned: list[Document] = []
         for profile, answer in zip(profiles, runs, strict=True):
-            await repo.insert_assessment(
+            version = await repo.insert_assessment(
                 connection,
                 run.case_id,
                 UUID(profile["account_id"]),
@@ -196,6 +213,12 @@ async def take_snapshot(tools: Tools, run: JobRun) -> None:
                 json.dumps(profile),
             )
             await answer.record(connection)
+            account_id = profile["account_id"]
+            pinned += [
+                {"kind": "agent_run", "id": str(answer.run_id), "revision": 0},
+                {"kind": "profile_version", "id": account_id, "revision": version},
+            ]
+        await repo.seal_snapshot(connection, run.case_id, snapshot_id, pinned)
 
 
 async def write_report(tools: Tools, run: JobRun) -> None:

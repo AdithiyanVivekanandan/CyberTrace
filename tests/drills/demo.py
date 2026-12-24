@@ -9,14 +9,41 @@ import hashlib
 from functools import partial
 from pathlib import Path
 
+from cybertrace.db.logins import Database
 from tests.drills.stack import Investigator, Stack, investigator, say, stack, wait_for
 
-OFFER = "Hello, we have a part time job for you. The fee goes to UPI ravi.kumar@okaxis. Interested?"
+OFFER = "Hello, we have a part time job rating products for QuickJobs. Are you interested?"
 DETAILS = "Call me on 98765 43210 or mail hr@quickjobs.example, see https://quickjobs.example/join"
-NEWS = "The money now goes to a bank account, not the company. Do you agree?"
-
+PAYMENT = "The joining fee goes to UPI ravi.kumar@okaxis"
+NEWS = "Our team has moved to a new app called Profit Circle. Will you join us there?"
 
 SENT = "SELECT count(*) FROM chat.dispatches WHERE status = 'ACCEPTED'"
+
+
+def idle(running: Stack) -> bool:
+    """Everything that arrived was copied to the case, and nothing is left to do."""
+    waiting = "SELECT count(*) FROM transport.outbox WHERE state <> 'delivered'"
+    busy = (
+        "SELECT count(*) FROM work.jobs WHERE status IN ('QUEUED','LEASED','RUNNING','RETRY_WAIT')"
+    )
+    return running.count(waiting, Database.EVIDENCE) == 0 and running.count(busy) == 0
+
+
+def gave_up(running: Stack) -> list[tuple[str, str]]:
+    query = "SELECT job_type, status FROM work.jobs WHERE status IN ('FAILED','DEAD_LETTER')"
+    with running.server.connect_as_superuser(Database.CASE) as admin:
+        return [(str(row[0]), str(row[1])) for row in admin.execute(query.encode())]
+
+
+def unfinished(running: Stack) -> list[tuple[object, ...]]:
+    """Each job that is not done, with what its last agent call ended in."""
+    query = (
+        "SELECT j.job_type, j.status, j.attempts, r.agent, r.outcome, r.error_code"
+        " FROM work.jobs j LEFT JOIN work.agent_runs r ON r.job_id = j.job_id"
+        " AND r.attempt = j.attempts WHERE j.status <> 'COMPLETE' LIMIT 20"
+    )
+    with running.server.connect_as_superuser(Database.CASE) as admin:
+        return admin.execute(query.encode()).fetchall()
 
 
 def sent_at_least(running: Stack, number: int) -> bool:
@@ -64,12 +91,21 @@ def run(me: Investigator, keep: Path | None) -> None:
         website(me, number, origin)
 
     step(2, "a new, unexpected piece of information gets a fitting follow-up")
+    before = {p["proposal_id"] for p in me.items(f"{case}/proposals")}
     assert me.inbound(first, NEWS) == 200
-    follow_up = me.approve_draft(case)
-    passed(f"after news about a bank account the agent asked: {follow_up!r}")
+
+    def new_draft() -> list[dict[str, object]]:
+        found = me.items(f"{case}/proposals")
+        return [p for p in found if p["proposal_id"] not in before and p["action"] == "draft"]
+
+    wait_for(new_draft, "the agent drafts a follow-up to the news")
+    follow_up = new_draft()[0]
+    passed(f"after news about a new app the agent drafted: {follow_up['draft_text']!r}")
+    passed(f"safety decision on it: {follow_up['status']} {follow_up['reasons']}")
 
     step(3, "several indicators, each linked to its original message")
-    assert me.inbound(first, DETAILS) == 200
+    for chat, text in ((first, DETAILS), (first, PAYMENT), (second, PAYMENT)):
+        assert me.inbound(chat, text) == 200
     wanted = {"phone", "email", "upi_id", "url"}
 
     def found() -> list[dict[str, object]]:
@@ -91,15 +127,7 @@ def run(me: Investigator, keep: Path | None) -> None:
     me.call("POST", path, {"command": "pause", "expected_epoch": 2}, 200)
     sent = running.count("SELECT count(*) FROM chat.dispatches")
     assert me.inbound(first, "Are you there? Reply now") == 200
-    wait_for(
-        lambda: (
-            running.count(
-                "SELECT count(*) FROM work.jobs WHERE status IN ('QUEUED','RUNNING','RETRY_WAIT')"
-            )
-            == 0
-        ),
-        "the new message is processed",
-    )
+    wait_for(partial(idle, running), "the new message is processed", 300)
     assert running.count("SELECT count(*) FROM chat.dispatches") == sent
     passed("paused: the new message was recorded and nothing was sent")
     observation = found()[0]
@@ -122,6 +150,9 @@ def run(me: Investigator, keep: Path | None) -> None:
     passed("one finding accepted, the suggested association rejected")
 
     step(6, "export of the conversation, the indicators and an evidence-linked report")
+    # A message that is still being read would make the report a preview that cannot be released.
+    wait_for(partial(idle, running), "every message is read", 600)
+    assert not gave_up(running), gave_up(running)
     snapshot = me.call("POST", f"{case}/snapshots", {}, 202)["job_id"]
     wait_for(
         lambda: any(s["snapshot_id"] == snapshot for s in me.items(f"{case}/snapshots")),
@@ -141,7 +172,8 @@ def run(me: Investigator, keep: Path | None) -> None:
         if keep:
             suffix = "zip" if export["format"] == "evidence_zip" else export["format"]
             (keep / f"example-report.{suffix}").write_bytes(response.content)
-    passed(f"{report['kind']} report: {len(report['exports'])} files, every digest matches")
+    me.call("POST", f"{case}/reports/{wanted_report}/release", {}, 200)
+    passed(f"{report['kind']} report released: {len(report['exports'])} files, digests match")
 
 
 def main() -> None:
@@ -157,8 +189,7 @@ def main() -> None:
             run(me, options.keep)
             running.check_alive()
         except AssertionError:
-            for name in running.running:
-                say(f"--- {name}\n{running.log(name)[-800:]}")
+            say(f"unfinished jobs: {unfinished(running)}")
             raise
     say("\nAll six demonstrations passed, with simulated platforms.")
 

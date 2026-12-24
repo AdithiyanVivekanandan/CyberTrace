@@ -13,8 +13,7 @@ from starlette.responses import Response
 from starlette.routing import Route
 
 QUESTIONS = {
-    "bank": "Which bank is that account with?",
-    "upi": "Whose name will I see on that UPI ID?",
+    "app": "What is that app used for?",
     "job": "What does the company do, and where is its office?",
     "": "Could you tell me a little more about that?",
 }

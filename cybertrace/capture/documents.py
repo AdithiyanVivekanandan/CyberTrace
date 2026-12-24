@@ -7,7 +7,7 @@ process, and the text is committed as a second step. No transaction is open in b
 import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
@@ -158,9 +158,18 @@ class Intake:
         media: str,
         auth_method: str,
     ) -> Delivery:
-        """Commit the original and its digest, before anything looks inside."""
+        """Commit the original and its digest, before anything looks inside.
+
+        The receipt's ID follows from the connection and the key, and the key names the case or
+        source and the digest. So a retry finds its own receipt, and no other case can.
+        """
+        receipt_id = uuid5(NAMESPACE_URL, f"capture:{source.connection_id}:{key}")
         async with self.evidence.begin() as evidence:
-            receipt_id = await repo.insert_receipt(evidence, source, auth_method, data, None, media)
+            await repo.lock_thread(evidence, source.connection_id, key)
+            if not await repo.has_receipt(evidence, receipt_id):
+                await repo.insert_receipt(
+                    evidence, source, auth_method, data, None, media, receipt_id
+                )
         return Delivery(source, case_id, key, data, receipt_id)
 
     async def reject(self, source: IntakeConnection, reason: str, data: bytes) -> None:

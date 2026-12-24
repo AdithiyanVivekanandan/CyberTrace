@@ -303,7 +303,14 @@ class Investigator:
 
     def approve_draft(self, case: str) -> str:
         """Wait for a held reply and allow it. Returns its text."""
-        wait_for(lambda: self.drafts(case), "a reply waits for review")
+        try:
+            wait_for(lambda: self.drafts(case), "a reply waits for review")
+        except AssertionError as error:
+            decided = [
+                (p["action"], p["status"], p["reasons"], p["draft_text"])
+                for p in self.items(f"{case}/proposals")
+            ]
+            raise AssertionError(f"{error}. The agent decided: {decided}") from error
         draft = self.drafts(case)[-1]
         self.call(
             "POST",

@@ -24,9 +24,10 @@ from tests.drills.stack import (
 )
 
 BUSY = (
-    "SELECT count(*) FROM work.jobs WHERE status IN ('QUEUED','RUNNING','RETRY_WAIT')",
+    "SELECT count(*) FROM work.jobs WHERE status IN ('QUEUED','LEASED','RUNNING','RETRY_WAIT')",
     "SELECT count(*) FROM chat.dispatches WHERE status IN ('QUEUED','SUBMITTING')",
 )
+GAVE_UP = "SELECT count(*) FROM work.jobs WHERE status IN ('FAILED','DEAD_LETTER')"
 OUTBOX = "SELECT count(*) FROM transport.outbox WHERE state <> 'delivered'"
 RECEIVED = "SELECT count(*) FROM capture.events WHERE direction = 'inbound'"
 ARRIVED = "SELECT count(*) FROM work.inbox WHERE kind = 'message_received'"
@@ -42,6 +43,7 @@ def settle(me: Investigator, messages: int) -> None:
     wait_for(lambda: running.count(OUTBOX, Database.EVIDENCE) == 0, "the relay catches up", 180)
     wait_for(lambda: running.count(ARRIVED) == messages, f"{messages} messages arrive", 180)
     wait_for(lambda: all(running.count(query) == 0 for query in BUSY), "nothing is stuck", 400)
+    assert running.count(GAVE_UP) == 0, "a job ran out of retries"
     assert running.count(RECEIVED, Database.EVIDENCE) == messages, "evidence count"
     assert running.count(TWICE, Database.EVIDENCE) == 0, "a message was stored twice"
     unsealed = (

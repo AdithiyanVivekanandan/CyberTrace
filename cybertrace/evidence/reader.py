@@ -88,6 +88,18 @@ class EvidenceReader:
             found: str | None = result.scalar_one_or_none()
             return found
 
+    async def events_of(self, case_id: UUID) -> list[tuple[UUID, str | None]]:
+        """Every captured event of a case and the digest of its text, without any content."""
+        async with self.evidence.begin() as evidence:
+            result = await evidence.execute(
+                text(
+                    "SELECT event_id, encode(text_sha256, 'hex') FROM capture.events"
+                    " WHERE case_id = :case_id ORDER BY capture_seq"
+                ),
+                {"case_id": case_id},
+            )
+            return [(row[0], row[1]) for row in result]
+
     async def originals(
         self, case_id: UUID, event_ids: list[UUID], user_id: UUID
     ) -> list[tuple[str, bytes]]:
