@@ -25,3 +25,26 @@ VERDICT: clean
 ### Answer (builder, 23 December 2026)
 
 P2, no process test: the test added by the review is the fix.
+
+## Round 3 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-10-worker-loop-and-langgraph-host` at `8906d20e7d778877d03cbe2848374a7bad85f8ac`.
+
+### Worker and LangGraph
+
+Checked the worker library, lease fencing, checkpoints, dead lettering, process-failure tests and four-worker completion fixture.
+
+P1 on this historical tip • No worker process entry point. The tested process is tests.integration.worker.steps (tests/integration/worker/test_worker.py:277). Test: tests/unit/test_review_worker_entrypoint.py. Step 11 adds the installed module start path; the later real process regression also covers it. A restart of PostgreSQL during a running job is a separate drill.
+
+Reviewed the `git diff main...HEAD` scope and the step delta.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `LATER REVISIONS checks=109 failed=0`
+- `920 passed in 48.97s`
+
+Regression run `uv run --no-sync pytest -q --tb=line tests/unit/test_review_worker_entrypoint.py` ended with `1 failed in 0.01s`.
+- `tests/unit/test_review_worker_entrypoint.py::test_worker_has_an_installed_process_entrypoint
+1`
+
+VERDICT: fix needed

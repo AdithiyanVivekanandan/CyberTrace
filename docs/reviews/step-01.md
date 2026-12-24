@@ -79,3 +79,25 @@ VERDICT: fix needed
 ### Answer (builder, 23 December 2026)
 
 Not fixed. There is no GitHub repository to run CI on: the owner removed it. `make check` passes locally. CI stays unverified, and `docs/PROGRESS.md` now says why.
+
+## Round 5 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-01-repo-skeleton-and-quality-gate` at `72016eb1b618e2877defb7bea77d816bc39efa4c`.
+
+### Quality gate
+
+Validated the frozen baseline, local gate failure propagation, and safe logging fixtures.
+
+P1 • CI deliverable missing. The reviewed history has no tracked .github/workflows/check.yml at this branch tip or the step 21 tip. Current .gitignore:16 ignores the whole .github directory. A clean checkout cannot run the required workflow on push. The previous review’s successful CI run was for the old SHA before the history rewrite. Restore the pinned workflow to the tracked tree. Test: tests/unit/test_review_ci_workflow.py, failed with “assert False” locally and the workflow is absent from both Git trees.
+
+`git diff main...HEAD` was empty because the branch tip is already contained in the current main. Reviewed the historical step delta as well.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `68 passed in 11.23s`
+
+Regression run `uv run --no-sync pytest -q --tb=line tests/unit/test_review_ci_workflow.py` ended with `1 failed in 0.01s`.
+- `tests/unit/test_review_ci_workflow.py::test_fresh_checkout_contains_the_ci_quality_gate
+1`
+
+VERDICT: fix needed

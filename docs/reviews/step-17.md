@@ -28,3 +28,24 @@ All four reproduced with the review tests, then fixed. `make check` ended with `
 - P1, link outlives its support: fixed in `10f6785`. An accepted link becomes SUPERSEDED and the dashboard is told. No review row is written, because nobody reviewed the link.
 - P1, quiet stream: fixed in `724054d`.
 - P2, expired replies: fixed in `472afb1`.
+
+## Round 2 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-17-review-apis-and-live-updates` at `7de09cb79b3f132079de7d649782c0c3f56616dd`.
+
+### Review APIs and live updates
+
+Checked API access-matrix coverage, atomic review decisions, competing reviewers, revocation/logout, invalid reconnection cursors, and 1,000 event deliveries with reconnections.
+
+The old double decision, withdrawn support and quiet-stream findings have fixes on this tip with real-regression coverage. The final frontend and high fan-out acceptance runs remain open.
+
+Reviewed the `git diff main...HEAD` scope and the step delta.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `LATER REVISIONS checks=109 failed=0`
+- `1250 passed in 93.99s (0:01:33)`
+
+This branch predates steps 14–16 in Git history, as documented in PROGRESS.md. Its own `main...HEAD` diff and its dedicated review/API tests establish step 17 independently of the later connector, intake and browser work.
+
+VERDICT: clean

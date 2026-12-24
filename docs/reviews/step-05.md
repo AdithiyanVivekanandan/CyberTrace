@@ -35,3 +35,22 @@ Timing evidence is limited to comparable password-check work and responses. The 
 `.venv/bin/pytest -q -n 4 tests/integration/api/test_{auth,requests,process}.py tests/unit/test_{address_group,review_step05}.py` ended with `75 passed in 14.74s`. The fresh-clone `make check` ended with `1041 passed in 65.91s` and `make check: all gates passed` before adding the acceptance regressions.
 
 VERDICT: clean
+
+## Round 4 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-05-api-core-login-and-errors` at `8ae0df32ebdd11a1f569786ff11bb5420636b0f0`.
+
+### API login and errors
+
+Checked authentication failures, session expiry/revocation, Origin checks, idempotency, SQLSTATE mapping and commit-before-success.
+
+Timing parity is represented by equivalent password-check work. Unknown, disabled, and wrong-password latency distributions remain unmeasured.
+
+`git diff main...HEAD` was empty because the branch tip is already contained in the current main. Reviewed the historical step delta as well.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `LATER REVISIONS checks=82 failed=0`
+- `467 passed in 30.04s`
+
+VERDICT: clean

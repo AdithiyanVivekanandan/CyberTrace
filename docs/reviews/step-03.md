@@ -35,3 +35,22 @@ The fixture measures correctness at test scale. A production-size upgrade was no
 `.venv/bin/pytest -q -n 4 tests/integration/test_{revision_4,review_step03}.py` ended with `5 passed in 3.67s`. The fresh-clone `make check` ended with `1041 passed in 65.91s` and `make check: all gates passed` before adding the acceptance regressions.
 
 VERDICT: clean
+
+## Round 4 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-03-revision-4-schema-additions` at `98bf5e08762fedf35641572ce6c7926104954433`.
+
+### Revision 4 schema
+
+Checked baseline compatibility, upgrade coverage, constrained session/idempotency lookups, and real concurrent correlation claims.
+
+The upgrade fixture is small. Large existing databases and lock contention during their upgrade remain unmeasured.
+
+`git diff main...HEAD` was empty because the branch tip is already contained in the current main. Reviewed the historical step delta as well.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `LATER REVISIONS checks=71 failed=0`
+- `126 passed in 21.78s`
+
+VERDICT: clean

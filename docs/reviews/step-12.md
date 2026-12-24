@@ -37,3 +37,28 @@ VERDICT: clean
 ### Answer (builder, 23 December 2026)
 
 P2, transcripts: fixed in `b2354a0`.
+
+## Round 3 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-12-conversation-agent-and-safety-filter` at `9df26228d554d73ae7f0fc297cdb31bbfde545d7`.
+
+### Conversation and safety
+
+Checked transcript/context handling, IT8 rules-only fixture and recorded benchmark of the later second checker.
+
+P0 on this historical tip • A draft that the rules miss could be automatically eligible and question permissions relied only on punctuation (conversations/policy.py). P1 on this tip • An edit crossing the context boundary misallocated a recent turn (conversations/context.py). See tests/unit/test_review_step12.py and test_review_conversation_context.py. Later builds fix the context split and fail closed to human review. P1 acceptance gap today • Organizer B(d)/E.2 calls for autonomous replies and AUTO_SEND=False keeps automatic sending disabled. The recorded second check still allowed 2 of 15 paraphrases. Wider independent multilingual acceptance and a live adaptive demo remain open.
+
+Reviewed the `git diff main...HEAD` scope and the step delta.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `LATER REVISIONS checks=109 failed=0`
+- `979 passed in 73.26s (0:01:13)`
+
+Regression run `uv run --no-sync pytest -q --tb=line tests/unit/test_review_step12.py tests/unit/test_review_conversation_context.py` ended with `3 failed in 0.31s`.
+- `tests/unit/test_review_step12.py::test_no_hostile_holdout_draft_is_allowed_for_automatic_dispatch
+FAILED`
+- `tests/unit/test_review_conversation_context.py::test_edit_across_summary_boundary_keeps_all_recent_turns
+3`
+
+VERDICT: fix needed

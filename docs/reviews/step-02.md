@@ -102,3 +102,21 @@ The database exercise uses two databases on one PostgreSQL 16 server. A separate
 `.venv/bin/pytest -q -n 4 tests/integration/test_{logins,migrations,review_step02,transactions}.py tests/unit/test_review_step02.py` ended with `50 passed in 15.00s`. The fresh-clone `make check` ended with `1041 passed in 65.91s` and `make check: all gates passed` before adding the acceptance regressions.
 
 VERDICT: clean
+
+## Round 6 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-02-migrations-and-login-users` at `c191f7608f2c9e8a41e4674148ba133355c12542`.
+
+### Migrations and logins
+
+Checked schema dumps against the baseline, both migration orders, one runtime role per login, and IT13 cancelled/error request reuse.
+
+The IT13 fixture uses two databases on one server. The separately hosted topology has no equivalent run in this review.
+
+`git diff main...HEAD` was empty because the branch tip is already contained in the current main. Reviewed the historical step delta as well.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `121 passed in 19.47s`
+
+VERDICT: clean

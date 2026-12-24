@@ -27,3 +27,26 @@ Note for step 16: web enquiries must pass the same check.
 `make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`.
 
 VERDICT: clean
+
+## Round 3 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-13-dispatcher-pause-and-takeover` at `a19aef9dd56a34de0391c0fe125203dda983de9c`.
+
+### Dispatcher and takeover
+
+Checked IT1/2/3/7, the 500 pause races, manual takeover, lease loss and the dispatcher-only check.
+
+P0 on this historical tip • Dispatcher consulted the same punctuation-based question detector (dispatcher/service.py:117); tests/integration/dispatch/test_review_step13.py covers unauthorized automatic eligibility. f7cb134 makes both layers require review by default and adds action enforcement. The phone-based pause/takeover/revoke handoff remains outstanding.
+
+Reviewed the `git diff main...HEAD` scope and the step delta.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `LATER REVISIONS checks=109 failed=0`
+- `1041 passed in 70.81s (0:01:10)`
+
+Regression run `uv run --no-sync pytest -q --tb=line tests/integration/dispatch/test_review_step13.py` ended with `1 failed in 2.33s`.
+- `tests/integration/dispatch/test_review_step13.py::test_dispatch_holds_question_after_question_permission_is_removed
+1`
+
+VERDICT: fix needed

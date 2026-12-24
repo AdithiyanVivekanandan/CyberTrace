@@ -61,3 +61,26 @@ Note for step 15: `pages` stops at 500, so a mention on a later page refuses the
 `make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`.
 
 VERDICT: clean
+
+## Round 5 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-04-contracts-and-sample-data` at `e502db08ee8e131e08ce7d79f7b3e8f973fe0f45`.
+
+### Contracts and samples
+
+Checked versioned fixtures/schema-export drift, Unicode bounds, identifier shape checks, and teammate docs.
+
+P1 on this historical tip • DocumentRequest allows overlapping pages. See agents.py check_pages and tests/contract/test_document_pages_review.py. One citation may land on two pages. Commit 3ff6e9d enforces increasing, non-overlapping ranges and is present by step 17. The three teammate acknowledgement records are also outstanding in OWNER-TODO.md.
+
+`git diff main...HEAD` was empty because the branch tip is already contained in the current main. Reviewed the historical step delta as well.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `LATER REVISIONS checks=71 failed=0`
+- `392 passed in 22.13s`
+
+Regression run `uv run --no-sync pytest -q --tb=line tests/contract/test_document_pages_review.py` ended with `1 failed in 0.03s`.
+- `tests/contract/test_document_pages_review.py::test_two_distinct_pages_cannot_claim_the_same_source_offsets
+1`
+
+VERDICT: fix needed

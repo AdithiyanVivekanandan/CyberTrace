@@ -25,3 +25,26 @@ Fix commit `836a230`. Sound: a bracketed IPv6 host is stored compressed and in b
 `make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`.
 
 VERDICT: clean
+
+## Round 3 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-11-connect-the-extraction-agents` at `bf7d8baa12d86e71586d080012c3f9955c1ed25b`.
+
+### Extraction agents
+
+Checked simulated Tamil-English/emoji capture-to-observation, invalid output, exact source spans and fixture metrics.
+
+P1 on this historical tip • URL normalizer refuses a valid bracketed IPv6 literal that the contract accepts (intelligence/normalize.py:41). Test: tests/unit/test_review_step11.py. Corrected in 836a230, present by step 17. Actual teammate packages and live Telegram extraction remain unverified.
+
+Reviewed the `git diff main...HEAD` scope and the step delta.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `LATER REVISIONS checks=109 failed=0`
+- `953 passed in 56.67s`
+
+Regression run `uv run --no-sync pytest -q --tb=line tests/unit/test_review_step11.py` ended with `1 failed in 0.01s`.
+- `tests/unit/test_review_step11.py::test_ipv6_url_accepted_by_contract_normalizes_as_a_url
+1`
+
+VERDICT: fix needed

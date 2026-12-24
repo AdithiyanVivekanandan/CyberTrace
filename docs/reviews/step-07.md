@@ -25,3 +25,26 @@ Fix commit `160f1e2`. Sound: a slot is released only for a future that was given
 `make check` on `87896b8` ended with `1236 passed in 79.81s` and `make check: all gates passed`.
 
 VERDICT: clean
+
+## Round 3 · Branch-tip review, steps 01–21
+
+Reviewed branch `step-07-model-gateway-and-qwen-benchmark` at `42af3f54680c45b350e9fe87ee89c37636028ea2`.
+
+### Model gateway
+
+Checked the existing queue saturation, priority, cancellation, timeout and repair tests, and the recorded Qwen benchmark.
+
+P1 on this historical tip • Eviction followed by cancellation can release a slot the waiter did not acquire (gateway/queue.py:54). See tests/gateway/test_review_step07.py. Commit 160f1e2 checks that the future completed successfully before releasing and is present by step 17. Demo-machine benchmark remains distinct from the development result.
+
+`git diff main...HEAD` was empty because the branch tip is already contained in the current main. Reviewed the historical step delta as well.
+
+`make check` exited 0. Final line `make check: all gates passed`.
+- `TOTAL checks=162 failed=0`
+- `LATER REVISIONS checks=88 failed=0`
+- `784 passed in 37.27s`
+
+Regression run `uv run --no-sync pytest -q --tb=line tests/gateway/test_review_step07.py` ended with `1 failed in 0.03s`.
+- `tests/gateway/test_review_step07.py::test_cancelling_an_evicted_waiter_does_not_grant_an_extra_slot
+1`
+
+VERDICT: fix needed
