@@ -11,6 +11,7 @@ The check prints `valid extraction`, or one line per problem, and exits 1 if the
 
 | For | Read |
 | --- | --- |
+| Plugging any agent into the worker | [AGENT_INTEGRATION.md](AGENT_INTEGRATION.md) |
 | Member 2, document analysis | [MEMBER-2.md](MEMBER-2.md) |
 | Member 3, extraction, communication analysis, collection | [MEMBER-3.md](MEMBER-3.md) |
 | Member 4, correlation and frontend | [MEMBER-4.md](MEMBER-4.md) |

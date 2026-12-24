@@ -117,14 +117,21 @@ Shared data contracts, database constraints and component interfaces are establi
 
 Each implementation milestone delivers a testable feature spanning the relevant application layers.
 
-## Repository Documentation
+## Integration Guides (AI Agents & Frontend)
 
-Detailed project documentation is maintained separately.
+Shared contracts, schemas, fixtures, and API definitions live in the repository so agent and frontend teams can build in parallel against the backend.
 
-- [Development progress](docs/PROGRESS.md)
-- [Architectural decisions](docs/DECISIONS.md)
-- [Database design](docs/design/01-database-design.md)
-- [FastAPI backend design](docs/design/02-fastapi-design.md)
+### AI Agents
+- [Contracts overview](contracts/README.md) — shared Pydantic schemas, fixtures, and `cybertrace-contracts check` validator.
+- [Plugging in an agent](contracts/AGENT_INTEGRATION.md) — how to register functions via `CYBERTRACE_AGENTS`, use `model.ask(...)`, run `make check-agents`, and follow the 90-second timeout and navigator rules.
+- [Member 2 — document analysis](contracts/MEMBER-2.md)
+- [Member 3 — extraction, communication analysis, collection](contracts/MEMBER-3.md)
+- [Member 4 — correlation and frontend](contracts/MEMBER-4.md)
+
+### Frontend
+- [openapi.json](openapi.json) — OpenAPI spec for generating a typed API client.
+- [Frontend rules & mock server](contracts/MEMBER-4.md#frontend) — error format, live updates, `Idempotency-Key`, code-point highlighting in JS, and `simulated` badges.
+- Run `make mock` (no database required) to start the mock API at `http://127.0.0.1:8001`. Supports `?mock=EMPTY` and `?mock=<ERROR_CODE>`.
 
 ## Local Development
 
@@ -152,6 +159,8 @@ Never commit environment files containing credentials or secrets.
 | Command | Description |
 |---|---|
 | `make up` | Start local database services |
+| `make mock` | Start the mock API server on `http://127.0.0.1:8001` (no database required) |
+| `make check-agents` | Verify registered AI agent plug-ins against their contracts |
 | `make check` | Execute the project quality checks |
 | `make test` | Execute automated tests |
 | `bash scripts/db_check.sh` | Execute baseline database checks |
@@ -171,8 +180,8 @@ CyberTrace is designed exclusively for authorized investigative and controlled t
 
 ## Project Status
 
-CyberTrace is under active development.
+The core backend pipeline, databases, migrations, shared contracts, API endpoints, mock server, worker loop, agent slots, safety filter, dispatcher, uploads, browser worker, review APIs, correlation, reporting/exports, sealing, backup, and restore are implemented.
 
-The initial database foundation, API infrastructure, shared contracts, model gateway, capture and relay components have been implemented. Independent reviews and further integration tests remain pending.
-
-Live platform integration and the complete multi-agent application workflow have not yet been verified. Development progress, test results and implementation limitations are recorded in the project documentation.
+- **Current verification:** Backend quality gates (`make check`) and automated test suite pass on the simulated stack.
+- **Not yet live:** No external messaging-platform integration is live yet; current runs use simulated platforms and two local demo shops.
+- **In progress:** Real-model demonstration reliability, extended soak testing, live platform verification, AI agent implementations, and the frontend dashboard.
